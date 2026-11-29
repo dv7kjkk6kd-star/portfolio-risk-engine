@@ -31,6 +31,9 @@ v `NEMOVITOSTI.md`. To je další úkol po ověření a nahrání tohoto projekt
 
 ## Tento repozitář
 
+Repozitář: `dv7kjkk6kd-star/portfolio-risk-engine` (veřejný, web na GitHub Pages:
+https://dv7kjkk6kd-star.github.io/portfolio-risk-engine/)
+
 - `portfolio_risk.py` – celý model. `python portfolio_risk.py` (data z `data/ceny.csv`),
   `--source yahoo` stáhne čerstvá data přes yfinance.
 - `test_portfolio_risk.py` – testy proti učebnicovým příkladům (`python -m pytest -q`).
