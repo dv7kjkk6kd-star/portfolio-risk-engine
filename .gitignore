@@ -1,0 +1,11 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+.venv/
+
+# private notes and local tool config (kept on disk, not published)
+CLAUDE.md
+NEMOVITOSTI.md
+.claude/
+.DS_Store
+* 2.*

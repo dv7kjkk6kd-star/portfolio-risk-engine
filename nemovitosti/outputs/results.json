@@ -1,0 +1,276 @@
+{
+  "name": "Brno, novostavba 2+kk, 55 m2 (vzor)",
+  "horizon_years": 10,
+  "inputs": {
+    "price": 7953000,
+    "fees": {
+      "agency": 0,
+      "legal": 15000,
+      "valuation": 5000
+    },
+    "renovation": 0,
+    "furnishing": 150000,
+    "rent_month": 23155,
+    "vacancy": 0.045,
+    "mortgage": {
+      "ltv": 0.7,
+      "rate": 0.0603,
+      "fixation_years": 5,
+      "term_years": 30,
+      "rate_after_fixation": null
+    },
+    "rent_growth": 0.03,
+    "price_growth": 0.03,
+    "inflation": 0.025,
+    "tax_rate": 0.15,
+    "discount_rate": 0.06
+  },
+  "total_cost": 8123000,
+  "own_cash": 2555900,
+  "loan": 5567100,
+  "monthly_payment_y1": 33485,
+  "gross_yield": 0.0349,
+  "net_yield": 0.028,
+  "cash_on_cash_y1": -0.0681,
+  "monthly_cash_flow_y1": -14503,
+  "dscr_y1": 0.5669,
+  "dscr_min": 0.5669,
+  "irr_levered": 0.0446,
+  "irr_unlevered": 0.0532,
+  "leverage_effect_pp": -0.8624,
+  "npv_levered": -428672,
+  "npv_unlevered": -450255,
+  "tax": {
+    "method_chosen": "actual",
+    "total_actual_expenses": 0,
+    "total_flat_30": 319411,
+    "sale_exempt_time_test": true,
+    "sale_tax": 0
+  },
+  "exit": {
+    "value": 10688167,
+    "loan_left": 4662595,
+    "cash_after_sale": 5704926
+  },
+  "etf": {
+    "historical_sp500_czk": {
+      "annual_return": 0.1427,
+      "final_wealth": 12289203,
+      "irr": 0.1405,
+      "tax_paid": 17186
+    },
+    "conservative": {
+      "annual_return": 0.07,
+      "final_wealth": 6798118,
+      "irr": 0.0679,
+      "tax_paid": 7910
+    }
+  },
+  "flat_final_wealth": 5601677,
+  "stress_tests": {
+    "Rate +2 pp after refixing": {
+      "irr": 0.0323,
+      "npv": -746148,
+      "monthly_cf_y1": -14503,
+      "dscr_min": 0.5502,
+      "worst_monthly_cf": -18039
+    },
+    "Rent -10%": {
+      "irr": 0.0371,
+      "npv": -638380,
+      "monthly_cf_y1": -16603,
+      "dscr_min": 0.5042,
+      "worst_monthly_cf": -16603
+    },
+    "3 months without a tenant (year 1)": {
+      "irr": 0.0425,
+      "npv": -490929,
+      "monthly_cf_y1": -20002,
+      "dscr_min": 0.4027,
+      "worst_monthly_cf": -20002
+    },
+    "Price -15% at exit": {
+      "irr": 0.0058,
+      "npv": -1297048,
+      "monthly_cf_y1": -14503,
+      "dscr_min": 0.5669,
+      "worst_monthly_cf": -14503
+    },
+    "All four at once": {
+      "irr": -0.0208,
+      "npv": -1880261,
+      "monthly_cf_y1": -21553,
+      "dscr_min": 0.3563,
+      "worst_monthly_cf": -21553
+    }
+  },
+  "sensitivity_irr": {
+    "price -20%": {
+      "rent -20%": 0.0414,
+      "rent -10%": 0.0507,
+      "rent +0%": 0.0601,
+      "rent +10%": 0.0696,
+      "rent +20%": 0.0791
+    },
+    "price -10%": {
+      "rent -20%": 0.0349,
+      "rent -10%": 0.0432,
+      "rent +0%": 0.0515,
+      "rent +10%": 0.0599,
+      "rent +20%": 0.0683
+    },
+    "price +0%": {
+      "rent -20%": 0.0297,
+      "rent -10%": 0.0371,
+      "rent +0%": 0.0446,
+      "rent +10%": 0.0521,
+      "rent +20%": 0.0597
+    },
+    "price +10%": {
+      "rent -20%": 0.0254,
+      "rent -10%": 0.0321,
+      "rent +0%": 0.0389,
+      "rent +10%": 0.0457,
+      "rent +20%": 0.0526
+    },
+    "price +20%": {
+      "rent -20%": 0.0218,
+      "rent -10%": 0.028,
+      "rent +0%": 0.0342,
+      "rent +10%": 0.0404,
+      "rent +20%": 0.0467
+    }
+  },
+  "yearly": {
+    "1": {
+      "rent": 265356.0,
+      "opex": 37568.0,
+      "noi": 227788.0,
+      "interest": 333838.0,
+      "repaid": 67983.0,
+      "tax": 0.0,
+      "cf": -174032.0,
+      "value": 8191590.0,
+      "balance": 5499117.0,
+      "equity": 2692473.0
+    },
+    "2": {
+      "rent": 273317.0,
+      "opex": 38573.0,
+      "noi": 234744.0,
+      "interest": 329623.0,
+      "repaid": 72197.0,
+      "tax": 0.0,
+      "cf": -167077.0,
+      "value": 8437338.0,
+      "balance": 5426920.0,
+      "equity": 3010418.0
+    },
+    "3": {
+      "rent": 281516.0,
+      "opex": 39606.0,
+      "noi": 241910.0,
+      "interest": 325147.0,
+      "repaid": 76673.0,
+      "tax": 0.0,
+      "cf": -159910.0,
+      "value": 8690458.0,
+      "balance": 5350247.0,
+      "equity": 3340211.0
+    },
+    "4": {
+      "rent": 289962.0,
+      "opex": 40667.0,
+      "noi": 249295.0,
+      "interest": 320394.0,
+      "repaid": 81426.0,
+      "tax": 0.0,
+      "cf": -152525.0,
+      "value": 8951172.0,
+      "balance": 5268821.0,
+      "equity": 3682351.0
+    },
+    "5": {
+      "rent": 298661.0,
+      "opex": 41756.0,
+      "noi": 256905.0,
+      "interest": 315346.0,
+      "repaid": 86474.0,
+      "tax": 0.0,
+      "cf": -144915.0,
+      "value": 9219707.0,
+      "balance": 5182346.0,
+      "equity": 4037361.0
+    },
+    "6": {
+      "rent": 307621.0,
+      "opex": 42874.0,
+      "noi": 264746.0,
+      "interest": 309985.0,
+      "repaid": 91835.0,
+      "tax": 0.0,
+      "cf": -137074.0,
+      "value": 9496298.0,
+      "balance": 5090511.0,
+      "equity": 4405787.0
+    },
+    "7": {
+      "rent": 316849.0,
+      "opex": 44023.0,
+      "noi": 272826.0,
+      "interest": 304292.0,
+      "repaid": 97529.0,
+      "tax": 0.0,
+      "cf": -128994.0,
+      "value": 9781187.0,
+      "balance": 4992982.0,
+      "equity": 4788205.0
+    },
+    "8": {
+      "rent": 326355.0,
+      "opex": 45203.0,
+      "noi": 281152.0,
+      "interest": 298245.0,
+      "repaid": 103575.0,
+      "tax": 0.0,
+      "cf": -120668.0,
+      "value": 10074622.0,
+      "balance": 4889407.0,
+      "equity": 5185216.0
+    },
+    "9": {
+      "rent": 336145.0,
+      "opex": 46414.0,
+      "noi": 289731.0,
+      "interest": 291824.0,
+      "repaid": 109996.0,
+      "tax": 0.0,
+      "cf": -112089.0,
+      "value": 10376861.0,
+      "balance": 4779411.0,
+      "equity": 5597450.0
+    },
+    "10": {
+      "rent": 346230.0,
+      "opex": 47659.0,
+      "noi": 298571.0,
+      "interest": 285005.0,
+      "repaid": 116815.0,
+      "tax": 0.0,
+      "cf": -103249.0,
+      "value": 10688167.0,
+      "balance": 4662595.0,
+      "equity": 6025571.0
+    }
+  },
+  "checklist_unverified": [
+    "Technical condition (building, wiring, plumbing, roof, damp)",
+    "Legal risks (land registry, liens, easements, tenants, SVJ disputes)",
+    "Option to change the layout (split rooms, add a bedroom)",
+    "Tax depreciation (purchase price split building/land, entry value)",
+    "Financing arranged in advance (bank pre-approval, LTV, DTI)"
+  ],
+  "warnings": [
+    "DSCR below 1: rent does not cover the mortgage, you top up from your pocket"
+  ]
+}

@@ -1,0 +1,59 @@
+# Vzorový investiční byt: novostavba 2+kk, 55 m², Brno.
+# Tržní čísla jsou z aktuálních zdrojů (stav 29. 11. 2026), ostatní jsou předpoklady,
+# které si přepiš podle konkrétní nabídky. Chybějící klíče se doplní výchozími hodnotami
+# z kalkulacka.py (DEFAULTS).
+
+name: "Brno, novostavba 2+kk, 55 m2 (vzor)"
+area_m2: 55
+
+# 144 600 Kč/m² = průměrná prodejní cena novostaveb v Brně, 2. čtvrtletí 2026 (Trikaya)
+price: 7953000
+fees:
+  agency: 0          # u novostavby od developera obvykle 0 (předpoklad)
+  legal: 15000       # advokátní úschova a smlouva (předpoklad)
+  valuation: 5000    # odhad pro banku (předpoklad)
+renovation: 0        # novostavba
+furnishing: 150000   # kuchyň a vybavení, každá položka pod 80 000 Kč (předpoklad)
+
+# 421 Kč/m²/měsíc = Deloitte Rent Index, Brno, 3. čtvrtletí 2026 -> 23 155 Kč
+rent_month: 23155
+vacancy: 0.045             # obsazenost 95,5 % jako u Vohralíka
+repair_fund_month: 1650    # fond oprav 30 Kč/m² (předpoklad, zjisti u SVJ)
+insurance_year: 3000       # pojištění bytu a odpovědnosti (předpoklad)
+property_tax_year: 1500    # daň z nemovitých věcí – ověř u obce (místní koeficient)
+management_pct: 0.0        # správu dělám sám; správcovská firma bývá 8–10 % nájmu
+maintenance_pct: 0.05      # údržba a drobné opravy, % vybraného nájmu (předpoklad)
+land_share: 0.10           # podíl pozemku v ceně – neodpisuje se (předpoklad)
+
+mortgage:
+  ltv: 0.70                # ČNB od 1. 4. 2026 doporučuje u investičních hypoték max. LTV 70 %, DTI 7
+  rate: 0.0603             # Swiss Life Hypoindex 11/2026, fixace 5 let: 6,03 %
+  fixation_years: 5
+  term_years: 30
+  rate_after_fixation: null   # null = stejná sazba i po refixaci
+
+building_savings_loan:     # volitelný úvěr ze stavebního spoření (sníží vlastní hotovost)
+  amount: 0
+  rate: 0.0
+  term_years: 0
+
+rent_growth: 0.03          # předpoklad
+price_growth: 0.03         # předpoklad
+inflation: 0.025           # předpoklad (cíl ČNB je 2 %)
+horizon_years: 10
+selling_cost_pct: 0.03     # realitka a právník při prodeji (předpoklad)
+discount_rate: 0.06        # požadovaný výnos pro NPV (předpoklad)
+tax_rate: 0.15             # 23 % při základu daně nad 1 762 812 Kč (2026)
+
+etf:
+  annual_return: null      # null = historický výnos S&P 500 v CZK z ../data/ceny.csv
+  alt_return: 0.07         # konzervativní varianta pro srovnání
+  tax_drag: 0.002          # srážková daň z dividend ~0,2 % ročně
+
+# Checklist před koupí podle Vohralíka: true = mám ověřené
+checklist:
+  technical_condition: false
+  legal_risks: false
+  layout_change: false
+  depreciation: false
+  financing: false

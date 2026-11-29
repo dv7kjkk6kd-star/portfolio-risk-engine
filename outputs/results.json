@@ -1,0 +1,191 @@
+{
+  "period": [
+    "2020-12-01",
+    "2026-11-27"
+  ],
+  "observations": 1505,
+  "portfolio_value_czk": 1000000,
+  "weights": {
+    "SPY": 0.35,
+    "VGK": 0.15,
+    "CEZ": 0.1,
+    "KOMB": 0.1,
+    "AGG": 0.2,
+    "GLD": 0.1
+  },
+  "annual_return": 0.1334,
+  "annual_volatility": 0.1153,
+  "max_drawdown": -0.1092,
+  "student_t_dof": 3.88,
+  "asset_annual_vol": {
+    "SPY": 0.1833,
+    "VGK": 0.1767,
+    "CEZ": 0.2352,
+    "KOMB": 0.2221,
+    "AGG": 0.1004,
+    "GLD": 0.1907
+  },
+  "var_es": {
+    "hist_95_1d": {
+      "VaR": 10508,
+      "ES": 16439
+    },
+    "param_95_1d": {
+      "VaR": 11427,
+      "ES": 14462
+    },
+    "mc_norm_95_1d": {
+      "VaR": 11460,
+      "ES": 14478
+    },
+    "mc_t_95_1d": {
+      "VaR": 10320,
+      "ES": 16013
+    },
+    "hist_99_1d": {
+      "VaR": 20577,
+      "ES": 26590
+    },
+    "param_99_1d": {
+      "VaR": 16378,
+      "ES": 18839
+    },
+    "mc_norm_99_1d": {
+      "VaR": 16366,
+      "ES": 18766
+    },
+    "mc_t_99_1d": {
+      "VaR": 18707,
+      "ES": 26733
+    },
+    "hist_95_10d": {
+      "VaR": 25659,
+      "ES": 39443
+    },
+    "param_95_10d": {
+      "VaR": 32554,
+      "ES": 42154
+    },
+    "mc_norm_95_10d": {
+      "VaR": 32346,
+      "ES": 42103
+    },
+    "mc_t_95_10d": {
+      "VaR": 31060,
+      "ES": 43115
+    },
+    "hist_99_10d": {
+      "VaR": 47577,
+      "ES": 56655
+    },
+    "param_99_10d": {
+      "VaR": 48211,
+      "ES": 55996
+    },
+    "mc_norm_99_10d": {
+      "VaR": 48187,
+      "ES": 56030
+    },
+    "mc_t_99_10d": {
+      "VaR": 49513,
+      "ES": 62363
+    }
+  },
+  "component_var_99": {
+    "SPY": {
+      "czk": 8408,
+      "share": 0.4975
+    },
+    "VGK": {
+      "czk": 3344,
+      "share": 0.1979
+    },
+    "CEZ": {
+      "czk": 1074,
+      "share": 0.0635
+    },
+    "KOMB": {
+      "czk": 1194,
+      "share": 0.0707
+    },
+    "AGG": {
+      "czk": 1573,
+      "share": 0.0931
+    },
+    "GLD": {
+      "czk": 1308,
+      "share": 0.0774
+    }
+  },
+  "backtest_99": {
+    "var_hist": {
+      "days": 1255,
+      "exceptions": 22,
+      "expected": 12.6,
+      "kupiec_p": 0.015,
+      "christoffersen_p": 0.399,
+      "last250_exceptions": 3,
+      "basel_zone_last250": "green"
+    },
+    "var_norm": {
+      "days": 1255,
+      "exceptions": 28,
+      "expected": 12.6,
+      "kupiec_p": 0.0,
+      "christoffersen_p": 0.655,
+      "last250_exceptions": 6,
+      "basel_zone_last250": "yellow"
+    }
+  },
+  "stress_tests": [
+    {
+      "scenario": "2022 inflation & rate hikes (3 Jan - 12 Oct 2022)",
+      "type": "historical",
+      "pnl_czk": -90684,
+      "pnl_pct": -0.0907
+    },
+    {
+      "scenario": "April 2025 tariff shock (2 - 8 Apr 2025)",
+      "type": "historical",
+      "pnl_czk": -74838,
+      "pnl_pct": -0.0748
+    },
+    {
+      "scenario": "Worst day in sample (2025-04-04)",
+      "type": "historical",
+      "pnl_czk": -40577,
+      "pnl_pct": -0.0406
+    },
+    {
+      "scenario": "Equity crash (-30%), CZK weakens 5%",
+      "type": "hypothetical",
+      "pnl_czk": -160950,
+      "pnl_pct": -0.1609
+    },
+    {
+      "scenario": "Koruna strengthens 10% vs USD",
+      "type": "hypothetical",
+      "pnl_czk": -80000,
+      "pnl_pct": -0.08
+    },
+    {
+      "scenario": "Rates +200 bp",
+      "type": "hypothetical",
+      "pnl_czk": -82000,
+      "pnl_pct": -0.082
+    },
+    {
+      "scenario": "Stagflation",
+      "type": "hypothetical",
+      "pnl_czk": -73915,
+      "pnl_pct": -0.0739
+    }
+  ],
+  "mc_one_year_value_quantiles": {
+    "0.01": 869552,
+    "0.05": 939939,
+    "0.5": 1135504,
+    "0.95": 1375348
+  },
+  "mc_one_year_prob_loss": 0.1344
+}
