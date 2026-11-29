@@ -1,0 +1,520 @@
+<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Model rizika portfolia – VaR, ES a stress testy</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>/* VOICE: a finance student's portfolio of three AI projects, told like the reel: calm white stage, dark terminals, crisp reports
+   IDEA: each page behaves like a desk of app windows (terminal, Excel, PDF) that an AI agent just produced
+   PICTURE: real working windows: live charts, a rebalance terminal with BUY/SELL, a forensic ledger under a magnifier
+   COLOUR and TYPE: off-white stage, near-black terminals, Excel green, crimson flags, highlighter yellow; Plus Jakarta Sans + JetBrains Mono
+   LAYOUT: caption line, window, numbered title with underline, then the tools, then the agent run and its prompt */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f3f1,#0d0e10);--ink:light-dark(#151515,#ececec);--muted:light-dark(#8b8b88,#8e9197);
+  --soft:light-dark(#b9b9b5,#5b5e64);--line:light-dark(#e2e2de,#24262b);--card:light-dark(#ffffff,#16171a);
+  --hl:#ffe45c;--hlb:#c9a800;--green:#1d7a3b;--green2:#2e9d52;--red:#c8102e;--orange:#d9822b;
+  --term:#1c1c1e;--term2:#252527;--termline:#5a4636;--amber:#f5a524;--cyan:#57f0ff;
+  --sans:'Plus Jakarta Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:240px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.mono{font-family:var(--mono)}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:10px max(5vw,16px);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:600 15px var(--mono);margin-right:auto;min-height:44px}
+.brand svg{width:30px;height:auto}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a{text-decoration:none;font-size:14px;font-weight:600;padding:10px 12px;border-radius:10px;color:var(--muted);white-space:nowrap}
+.nav a:hover{color:var(--ink);background:var(--line)}
+.nav a[aria-current=page]{color:var(--ink);background:var(--card);box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line)}
+.nav b{font-weight:800;margin-right:4px}
+
+/* reel-style caption line */
+.caption{text-align:center;font-weight:600;font-size:clamp(26px,4.4vw,44px);line-height:1.15;color:var(--soft);
+  letter-spacing:-.01em;margin:0 auto 28px;max-width:900px;text-wrap:balance}
+.caption .k{color:var(--ink)}
+.hl{position:relative;display:inline-block;color:#151515;background:#fff3a6;padding:0 .18em;border:2px solid var(--hlb);border-radius:3px;line-height:1.1}
+.hl::before,.hl::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:var(--hl);border:2px solid var(--hlb)}
+.hl::before{left:-6px;top:-6px}.hl::after{right:-6px;bottom:-6px}
+
+/* project title under a window, like the reel */
+.ptitle{text-align:center;margin:30px 0 8px}
+.ptitle h1{margin:0;font-size:clamp(34px,5.4vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
+.ptitle h1 span{color:var(--c)}
+.ptitle .sub{font:500 14px var(--mono);letter-spacing:.28em;text-transform:uppercase;color:var(--muted);margin-top:10px}
+.ptitle .bar{width:72px;height:4px;border-radius:2px;background:var(--c);margin:16px auto 0}
+.lead{max-width:680px;margin:18px auto 0;text-align:center;color:var(--muted);font-size:17px;text-wrap:pretty}
+
+/* windows */
+.win{border-radius:14px;overflow:hidden;background:var(--term);color:#e8e8e8;
+  box-shadow:0 30px 60px -28px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.08)}
+.win-bar{display:flex;align-items:center;gap:8px;padding:11px 14px;background:#2a2a2c;position:relative;min-height:40px}
+.win-bar i{width:12px;height:12px;border-radius:50%;background:#ff5f57;flex:none}
+.win-bar i:nth-child(2){background:#febc2e}.win-bar i:nth-child(3){background:#28c840}
+.win-bar .t{position:absolute;left:84px;right:84px;text-align:center;font:13px var(--mono);color:#a2a2a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win.light{background:#fff;color:#151515}
+.win.light .win-bar{background:#e9e9ec}.win.light .win-bar .t{color:#55575c}
+.win.xl .win-bar{background:#1f7a3b}.win.xl .win-bar .t{color:#fff;font-family:var(--sans);font-weight:600}
+
+/* terminal */
+.term{font:14px/1.6 var(--mono);padding:18px clamp(12px,2.2vw,22px) 22px;color:#e6e6e6}
+.welcome{position:relative;border:1px dashed #8a6a4c;border-radius:6px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:8px}
+.welcome>.lbl{position:absolute;top:-11px;left:18px;background:var(--term);padding:0 8px;color:var(--amber);font-size:13px}
+.welcome .l{padding:22px 16px 18px;text-align:center;border-right:1px dashed #8a6a4c;display:flex;flex-direction:column;align-items:center;gap:10px}
+.welcome .l b{font-weight:700;color:#fff}
+.welcome .l .robot{width:min(130px,40%);height:auto}
+.welcome .l small{color:#8e8e92;font-size:13px;line-height:1.45}
+.welcome .r{padding:18px 18px;font-size:13.5px}
+.welcome .r h4{margin:0 0 4px;color:var(--amber);font-weight:500;font-size:13.5px}
+.welcome .r h4+div{margin-bottom:14px}
+.welcome .r .row{display:flex;gap:12px}.welcome .r .row span:first-child{color:#cfcfd3;min-width:5.2em}
+.welcome .r .dim{color:#7c7c80}
+.welcome .r a{color:#fff;text-decoration:none}.welcome .r a:hover{color:var(--amber);text-decoration:underline}
+@media(max-width:640px){.welcome{grid-template-columns:1fr}.welcome .l{border-right:0;border-bottom:1px dashed #8a6a4c}}
+.tline{margin-top:16px;white-space:pre-wrap;word-break:break-word}
+.tline .p{color:var(--amber)}
+.cursor{display:inline-block;width:.6em;height:1.1em;background:#e6e6e6;vertical-align:-.18em;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.steps{margin-top:12px}
+.step{display:flex;gap:10px;align-items:flex-start;opacity:0;transform:translateY(4px);transition:.3s}
+.step.on{opacity:1;transform:none}
+.step::before{content:"";width:9px;height:9px;border-radius:50%;background:#e07a5f;flex:none;margin-top:.55em}
+.step.done::before{background:#3ddc84}
+.step .sub{color:#8e8e92;display:block}
+.step u{text-decoration:underline;text-underline-offset:3px}
+.pbar{display:flex;align-items:center;gap:4px 10px;margin-top:4px;flex-wrap:wrap}
+.pbar .tr{flex:none;width:min(240px,46vw);height:10px;background:#333;border-radius:2px;overflow:hidden}
+.pbar .tr i{display:block;height:100%;width:0;background:#3ddc84;transition:width .9s ease}
+.pbar em{font-style:normal;color:#3ddc84}
+
+/* agent section: terminal + prompt card */
+.agent{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.agent{grid-template-columns:1fr}}
+.pcard{background:#fff;color:#1a1a1a;border-radius:10px;overflow:hidden;box-shadow:0 24px 50px -26px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.06)}
+.pcard header{background:#c8102e;color:#fff;display:flex;justify-content:space-between;gap:10px;padding:10px 16px;font:700 12.5px var(--mono)}
+.pcard header span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard .body{padding:18px 18px 16px}
+.pcard h3{margin:0;font-size:21px;letter-spacing:-.01em}
+.pcard .tag{font:700 11px var(--mono);letter-spacing:.2em;color:#c8102e;margin:4px 0 12px}
+.pcard p{font-size:13.5px;line-height:1.55;margin:0 0 14px;text-align:justify;hyphens:auto;color:#333}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid transparent;
+  font-weight:700;font-size:15px;background:#151515;color:#fff;text-decoration:none}
+.btn:hover{filter:brightness(1.15)}
+.btn.ghost{background:transparent;color:inherit;border-color:currentColor}
+.btn.small{min-height:40px;font-size:14px;padding:0 14px}
+.pcard .btn{width:100%}
+.pcard .ptxt{white-space:pre-line;font:12.5px/1.6 var(--mono);color:#2b2b2b;max-height:360px;overflow:auto;margin:0 0 14px;background:#f6f6f4;padding:12px 14px;border-radius:6px}
+.cv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
+.cv article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.cv h3{margin:0 0 8px;font-size:16px}
+.cv p{margin:0 0 12px;font-size:15.5px}
+@media(max-width:760px){.cv{grid-template-columns:1fr}}
+
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+.sec-h h2{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.sec-h p{margin:0;color:var(--muted);max-width:560px}
+.note{font-size:13px;color:var(--muted);margin-top:12px}
+
+/* inputs */
+input[type=number],input[type=text],textarea,select{font:16px var(--sans);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{font:14px/1.5 var(--mono);min-height:180px;resize:vertical}
+label{font-size:14px;font-weight:600}
+
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+
+footer.foot{padding:28px max(5vw,16px) 40px;color:var(--muted);font-size:13px;text-align:center;border-top:1px solid var(--line)}
+footer.foot a{font-weight:600}
+
+/* robot animations */
+.robot .bulb{animation:pulse 1.4s ease-in-out infinite}
+.robot .bob{animation:bob 1.8s steps(1) infinite}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes bob{50%{transform:translateY(-1px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}
+  .win-bar .t{left:72px;right:12px;text-align:right}}
+
+/* ---------- portfolio-risk-engine additions: dashboard panels, charts, tooltips ---------- */
+.cs{background:#0e0f11;font:13px/1.45 var(--mono);color:#d8d8dc;padding:16px clamp(10px,2vw,20px) 18px}
+.cs-h{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:2px 2px 14px}
+.cs-h b{color:#f0a04b;font-weight:700;letter-spacing:.04em}.cs-h span{color:#fff;letter-spacing:.04em}
+.cs-h .live{margin-left:auto;color:#3ddc84;font-style:normal}.cs-h .live::before{content:"● "}.cs-h .q{color:#8b8b90;font-style:normal}
+.panel{border:1px solid #2a2b30;background:#121317;border-radius:3px;padding:12px 14px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpis .panel small{display:block;color:#8b8b90;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
+.kpis .panel strong{display:block;font-size:clamp(24px,3.2vw,36px);font-weight:500;line-height:1.2;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpis .panel em{display:block;font-style:normal;color:#8b8b90;font-size:12px;margin-top:2px}
+.cs-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.cs-grid.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ptl{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;color:#f0a04b;font-size:12px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px}
+.ptl .lg{margin-left:auto;display:flex;gap:6px 14px;flex-wrap:wrap;color:#cfd0d4}.ptl .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.ptl .lg i.ln{height:2px;vertical-align:3px}
+.cs .fig{min-height:240px}.cs .fig.sm{min-height:120px}.cs .fig.lg{min-height:300px}
+.cs table{width:100%;border-collapse:collapse}
+.cs th{color:#8b8b90;font-weight:400;font-size:11.5px;text-align:left;padding:8px 8px;letter-spacing:.05em;text-transform:uppercase}
+.cs td{padding:7px 8px;border-top:1px solid #1f2024}
+.cs td.r,.cs th.r{text-align:right;font-variant-numeric:tabular-nums}
+.cs td:first-child{color:#f0a04b}
+.gR{color:#3ddc84}.gH{color:#f5c84b}.gL{color:#ff5c7a}.gN{color:#8b8b90}.gC{color:#57e3f0}
+.fig svg text{font:11px var(--mono);fill:#8b8b90}
+.fig .grid{stroke:#24262b}.fig .zero{stroke:#4a4c53}
+.fig .xh{stroke:#8b8b90;stroke-dasharray:3 3}
+.tip{position:fixed;z-index:99;display:none;pointer-events:none;background:#1c1d22;color:#ececec;border:1px solid #34363d;border-radius:8px;padding:8px 10px;font:12.5px/1.5 var(--mono);box-shadow:0 12px 30px -10px rgba(0,0,0,.7);max-width:280px}
+.tip b{color:#fff}.tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.hbar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:4px 12px;align-items:center;font-size:12.5px}
+.hbar .nm{color:#cfd0d4}.hbar .tr{height:14px;position:relative}.hbar .tr i{position:absolute;top:0;bottom:0;border-radius:0 4px 4px 0}
+.hbar .vl{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.heat{display:grid;gap:2px;font-size:12px}
+.heat div{display:grid;place-items:center;min-height:38px;border-radius:3px;font-variant-numeric:tabular-nums}
+.heat .h{color:#8b8b90;background:none;font-size:11px;text-transform:uppercase;letter-spacing:.04em;text-align:center}
+.find{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.find article{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.find .big{font:500 clamp(30px,4vw,42px)/1.1 var(--mono);letter-spacing:-.02em;margin-bottom:8px;font-variant-numeric:tabular-nums}
+.find h3{margin:0 0 6px;font-size:18px;letter-spacing:-.01em}
+.find p{margin:0;color:var(--muted);font-size:15.5px;text-wrap:pretty}
+@media(max-width:760px){.find{grid-template-columns:1fr}}
+.meth{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.meth div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.meth b{display:block;margin-bottom:4px}.meth p{margin:0;color:var(--muted);font-size:14.5px}
+@media(max-width:900px){.meth{grid-template-columns:1fr}}
+.src{columns:2;gap:24px;padding-left:18px;color:var(--muted);font-size:14.5px}.src li{margin-bottom:6px;break-inside:avoid}
+@media(max-width:700px){.src{columns:1}}
+@media(max-width:860px){.cs-grid,.cs-grid.even{grid-template-columns:1fr}}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.stress .hbar{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto}
+.mc{position:relative;height:74px;margin:18px 6px 6px}
+.mc .rail{position:absolute;left:0;right:0;top:30px;height:2px;background:#2a2b30}
+.mc .band{position:absolute;top:22px;height:18px;border-radius:4px;background:color-mix(in oklab,#c9741f 55%,#121317)}
+.mc .tick{position:absolute;top:14px;width:2px;height:34px;background:#ececec;transform:translateX(-1px)}
+.mc .lbl{position:absolute;top:52px;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;color:#cfd0d4;text-align:center}
+.mc .lbl b{display:block;color:#fff;font-weight:500}
+.mc .start{position:absolute;top:0;transform:translateX(-50%);font-size:11px;color:#8b8b90;white-space:nowrap}
+.mc .start::after{content:"";position:absolute;left:50%;top:16px;width:1px;height:34px;background:#8b8b90;opacity:.6}
+</style></head><body>
+<header class="topbar"><a class="brand" href="./" aria-label="Finance projekty – úvod"><span class="brand-bot"></span>finance projekty</a><nav class="nav" aria-label="Projekty"><a href="skilly/"><b>1</b>Finanční skilly</a><a href="./" aria-current=page><b>2</b>Riziko portfolia</a><a href="nemovitosti/"><b>3</b>Investiční byt</a></nav></header>
+<main>
+<section class="band" style="padding-bottom:20px">
+  <div class="wrap">
+    <p class="caption">Kolik může portfolio za milion korun <span class="hl">ztratit</span> <span class="k">za jeden špatný den?</span></p>
+    <div class="win reveal in"><div class="win-bar"><i></i><i></i><i></i><span class="t">riskdesk — quant@desk — portfolio 1 000 000 Kč</span></div>
+      <div class="cs">
+        <div class="cs-h"><b>RISKDESK</b><span>PORTFOLIO RISK ENGINE</span><em class="live" id="liveTag">DATA</em><em class="q">6 aktiv · v Kč</em></div>
+        <div class="kpis">
+          <div class="panel"><small>VaR 99 % · 1 den</small><strong id="k1" class="gL">–</strong><em>historická simulace</em></div>
+          <div class="panel"><small>Normální model</small><strong id="k2" class="gC">–</strong><em id="k2s">podcenění</em></div>
+          <div class="panel"><small>Expected Shortfall 99 %</small><strong id="k3" class="gH">–</strong><em>průměr nejhoršího 1 %</em></div>
+          <div class="panel"><small>Největší propad</small><strong id="k4">–</strong><em id="k4s">roční výnos</em></div>
+        </div>
+        <div class="cs-grid">
+          <div class="panel"><div class="ptl">Hodnota portfolia<span class="lg"><span><i class="ln" style="background:#c9741f"></i>Hodnota (mil. Kč)</span></span></div>
+            <div class="fig" id="fVal" style="min-height:190px"></div>
+            <div class="ptl" style="margin-top:8px">Propad od maxima<span class="lg"><span><i style="background:#ff5c7a"></i>Propad (%)</span></span></div>
+            <div class="fig sm" id="fDd"></div></div>
+          <div class="panel"><div class="ptl">Váha vs. podíl na riziku<span class="lg"><span><i style="background:#6b6e76"></i>Váha</span><span><i style="background:#c9741f"></i>Riziko</span></span></div>
+            <div id="fRisk" style="display:grid;gap:12px;margin-top:10px"></div></div>
+        </div>
+        <div class="panel scroll" style="margin-top:10px;padding:4px 6px">
+          <table><thead><tr><th>Horizont</th><th class="r">Historická</th><th class="r">Normální</th><th class="r">MC normální</th><th class="r">MC Student-t</th></tr></thead><tbody id="varRows"></tbody></table>
+        </div>
+      </div>
+    </div>
+    <div class="ptitle" style="--c:#c9741f"><h1><span>2.</span> Model rizika portfolia</h1><div class="sub">VaR · ES · backtest · stress testy</div><div class="bar"></div></div>
+    <p class="lead">Šest aktiv za 1 000 000 Kč: americké a evropské akcie, ČEZ, Komerční banka, dluhopisy a zlato, všechno přepočtené na koruny. Model čtyřmi metodami měří, kolik se dá ztratit, zpětně ověřuje, jestli by odhady obstály, a přehrává krize. Najeď myší na grafy.</p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="h-f" style="padding-top:10px">
+  <div class="wrap">
+    <div class="sec-h"><h2 id="h-f">Co model ukázal</h2><p>Čísla z dat 1. 12. 2020 – 27. 11. 2026, denní ceny z Yahoo Finance.</p></div>
+    <div class="find" id="finds"></div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="h-bt" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-h"><h2 id="h-bt">Backtest: obstál by odhad?</h2><p>Každý den model z posledních 250 dní odhadl VaR 99 % na zítřek. Červená tečka = den, kdy byla ztráta větší, než model připouštěl.</p></div>
+    <div class="win reveal"><div class="win-bar"><i></i><i></i><i></i><span class="t">backtest — klouzavý VaR 99 %, okno 250 dní</span></div>
+      <div class="cs">
+        <div class="kpis" id="btK"></div>
+        <div class="panel" style="margin-top:10px"><div class="ptl">Denní výnos vs. hranice VaR (%)<span class="lg"><span><i class="ln" style="background:#6b6e76"></i>Denní výnos</span><span><i class="ln" style="background:#c9741f"></i>−VaR historický</span><span><i class="ln" style="background:#1a9cab"></i>−VaR normální</span><span><i style="background:#ff5c7a;border-radius:50%"></i>Překročení</span></span></div>
+          <div class="fig lg" id="fBt"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="h-st" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-h"><h2 id="h-st">Stress testy a rok dopředu</h2><p>Krize přehrané na dnešních vahách a 20 000 simulací příštího roku se Studentovým t-rozdělením.</p></div>
+    <div class="cs win reveal" style="border-radius:14px">
+      <div class="cs-grid">
+        <div class="panel stress"><div class="ptl">Zisk / ztráta ve scénáři</div><div id="fStress" class="hbar" style="margin-top:8px"></div>
+          <p class="gN" style="margin:12px 0 0;font-size:12px">Hypotetické šoky jsou předpoklady v <code style="background:none;border:0;color:#cfd0d4">portfolio_risk.py</code>, ne předpovědi.</p></div>
+        <div class="panel"><div class="ptl">Hodnota za 1 rok · Monte Carlo</div>
+          <div class="mc" id="fMc"></div>
+          <div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px" id="mcK"></div>
+          <div class="ptl" style="margin-top:16px">Korelace denních výnosů (v Kč)</div><div class="heat" id="fCorr"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="h-m" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-h"><h2 id="h-m">Jak to počítá</h2><p>Celý model je jeden soubor v Pythonu s testy proti učebnicovým příkladům.</p></div>
+    <div class="meth">
+      <div><b>Historická simulace</b><p>Skutečné denní zisky a ztráty seřazené od nejhorší; VaR 99 % je hranice nejhoršího 1 % dní.</p></div>
+      <div><b>Parametrický model</b><p>Předpokládá normální rozdělení výnosů s odhadnutými průměry a kovariancemi. Rychlý, ale podceňuje chvosty.</p></div>
+      <div><b>Monte Carlo</b><p>100 000 scénářů přes Choleského rozklad, v normální variantě i se Studentovým t-rozdělením pro tlusté chvosty.</p></div>
+      <div><b>Rozklad rizika</b><p>Eulerova alokace: příspěvky jednotlivých pozic dávají v součtu přesně celkový VaR.</p></div>
+      <div><b>Backtest</b><p>Kupiecův test počtu selhání, Christoffersenův test, jestli se selhání shlukují, a basilejský semafor.</p></div>
+      <div><b>Stress testy</b><p>Inflace 2022, celní šok 2025, nejhorší den a hypotetické šoky akcií, koruny a sazeb.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="h-ag" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-h"><h2 id="h-ag">Spusť to sám</h2><p>Stáhni repozitář, nainstaluj závislosti a model přepočítá všechno včetně grafů.</p></div>
+    <div class="agent">
+      <div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="t">riskdesk — student@mbp: ~/portfolio-risk-engine</span></div><div class="term" id="ag"></div></div>
+      <div class="pcard"><header><span>DO CV</span><span>portfolio-risk-engine</span></header><div class="body">
+        <h3>Řádek do životopisu</h3><div class="tag">PYTHON · RIZIKO · STATISTIKA</div>
+        <p id="cvLine">Vytvořil jsem v Pythonu model rizika portfolia za 1 mil. Kč: VaR a Expected Shortfall čtyřmi metodami (historická simulace, parametrická, Monte Carlo s normálním i Studentovým t-rozdělením), rozklad rizika podle pozic, zpětné testování (Kupiecův a Christoffersenův test) a stress testy. Ukázal jsem, že normální model podceňuje 99% VaR o 20 %.</p>
+        <button class="btn" type="button" id="cpy">Zkopírovat</button>
+        <p class="note" style="margin:12px 0 0;text-align:left">Vzdělávací projekt, ne investiční doporučení.</p></div></div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="foot">Zdrojový kód: <a href="https://github.com/dv7kjkk6kd-star/portfolio-risk-engine">github.com/dv7kjkk6kd-star/portfolio-risk-engine</a> · výpočty, ne investiční doporučení</footer>
+<script>
+/* ---------- shared helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(v,d=0)=>Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=(v,d=0)=>(v<0?'−':'')+'$'+nf(Math.abs(v),d);
+const sgn=(v,d=1,suf='')=>{if(Math.abs(v)<.5*10**-d)v=0;return(v>0?'+':v<0?'−':'')+nf(Math.abs(v),d)+suf};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fig(el,draw){const go=()=>{const W=el.clientWidth,H=el.clientHeight;if(W&&H)draw(W,H)};const ro=new ResizeObserver(go);ro.observe(el);return go}
+function onVisible(el,cb,th=.25){if(!el)return;const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){cb();io.disconnect()}},{threshold:th});io.observe(el)}
+function countUp(el,to,o={}){const{dec=0,dur=1200,pre='',suf=''}=o;if(reduce){el.textContent=pre+nf(to,dec)+suf;return}
+  const t0=performance.now();const tick=t=>{const k=Math.min(1,(t-t0)/dur),e=1-(1-k)**3;el.textContent=pre+nf(to*e,dec)+suf;if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+function rng(seed){let s=seed%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647,(s-1)/2147483646)}
+function smooth(p){if(p.length<2)return'';let d=`M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;
+  d+=`C${(b[0]+(c[0]-a[0])/6).toFixed(1)},${(b[1]+(c[1]-a[1])/6).toFixed(1)} ${(c[0]-(e[0]-b[0])/6).toFixed(1)},${(c[1]-(e[1]-b[1])/6).toFixed(1)} ${c[0].toFixed(1)},${c[1].toFixed(1)}`}return d}
+const line=p=>p.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+','+q[1].toFixed(1)).join('');
+async function copyText(btn,text){const old=btn.textContent;try{await navigator.clipboard.writeText(text);btn.textContent='✓ Zkopírováno'}catch(e){btn.textContent='Označ text a zkopíruj ručně'}setTimeout(()=>btn.textContent=old,1800)}
+
+/* ---------- the pixel robot (original design) ---------- */
+const ROBOT_MAP=[
+'.......BB.......','.......BB.......','.......SS.......','...HHHHHHHHHH...','..HHHHHHHHHHHh..',
+'.KHVVVVVVVVVVhK.','.KHVVVVVVVVVVhK.','.KHVVVVVVVVVVhK.','..HVVVVVVVVVVh..','..HHHHHHHHHHHh..',
+'..HHHMmMmMmHHh..','...HHHHHHHHhh...','......NNNN......','...TTTTTTTTTt...','..TTTTTTTTTTTt..',
+'..TTCCCCTTGTTt..','..TTCCCCTTrTTt..','..TTTTTTTTTTTt..','...TTTTTTTTTt...','....LL....LL....','...FFF....FFF...'];
+const ROBOT_COL={B:'#ff4d6d',S:'#9aa3ad',H:'#f5a524',h:'#c97f12',K:'#9aa3ad',V:'#17191d',M:'#3a2608',m:'#8a5d16',N:'#9aa3ad',
+  T:'#f5a524',t:'#c97f12',C:'#57f0ff',G:'#3ddc84',r:'#ff4d6d',L:'#9aa3ad',F:'#5d636b',A:'#c97f12'};
+function robotSVG(cls=''){
+  const px=(x,y,c)=>`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"/>`;
+  let body='',bulb='';
+  ROBOT_MAP.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch==='.')return;if(ch==='B')bulb+=px(x,y,ROBOT_COL.B);else body+=px(x,y,ROBOT_COL[ch])}));
+  const arm=pts=>pts.map(([x,y],i)=>px(x,y,i===pts.length-1?'#5d636b':ROBOT_COL.A)).join('');
+  const eyesO=[[4,6],[5,6],[4,7],[5,7],[10,6],[11,6],[10,7],[11,7]].map(([x,y])=>px(x,y,'#57f0ff')).join('')+px(4,6,'#c9fbff')+px(10,6,'#c9fbff');
+  const eyesC=[[4,7],[5,7],[10,7],[11,7]].map(([x,y])=>px(x,y,'#57f0ff')).join('');
+  return `<svg class="robot ${cls}" viewBox="-0.5 -0.5 17 22" shape-rendering="crispEdges" role="img" aria-label="Pixelový robot"><g class="bob"><g class="bulb">${bulb}</g>${body}`+
+    `<g class="arm-l">${arm([[1,14],[0,15],[0,16],[0,17]])}</g><g class="arm-r">${arm([[14,14],[15,15],[15,16],[15,17]])}</g>`+
+    `<g class="arm-w" style="display:none">${arm([[14,14],[15,13],[15,12],[15,11]])}</g>`+
+    `<g class="eyes"><g class="eo">${eyesO}</g><g class="ec" style="display:none">${eyesC}</g></g></g></svg>`}
+function wakeRobots(){
+  const bots=$$('svg.robot');
+  bots.forEach(svg=>{
+    const eo=$('.eo',svg),ec=$('.ec',svg),aw=$('.arm-w',svg),ar=$('.arm-r',svg);
+    const blink=()=>{eo.style.display='none';ec.style.display='';setTimeout(()=>{eo.style.display='';ec.style.display='none'},140);setTimeout(blink,2600+Math.random()*3200)};
+    if(!reduce)setTimeout(blink,1200+Math.random()*2000);
+    svg.wave=()=>{if(svg.waving)return;svg.waving=1;let n=0;const f=()=>{const up=n%2===0;aw.style.display=up?'':'none';ar.style.display=up?'none':'';if(++n<6)setTimeout(f,220);else svg.waving=0};f()};
+    svg.addEventListener('click',()=>svg.wave());
+  });
+  window.addEventListener('pointermove',e=>{for(const svg of bots){const r=svg.getBoundingClientRect();if(!r.width)continue;
+    const dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height*.33),d=Math.hypot(dx,dy)||1;
+    const mx=d<r.width*.4?0:Math.round(dx/d*1.4),my=d<r.width*.4?0:Math.round(dy/d*1.2);
+    $('.eyes',svg).setAttribute('transform',`translate(${clamp(mx,-1,1)} ${clamp(my,-1,1)})`)}},{passive:true});
+}
+
+/* ---------- terminal welcome box + agent run ---------- */
+function welcomeBox(o){
+  const act=o.activity.map(([t,s])=>`<div class="row"><span>${t}</span><span>${s}</span></div>`).join('');
+  const nws=o.news.map(s=>`<div>${s}</div>`).join('');
+  return `<div class="welcome"><span class="lbl">finance projekty</span>
+    <div class="l"><b>${o.hello}</b>${robotSVG(o.cls||'')}<small>${o.meta}<br>${o.path}</small></div>
+    <div class="r"><h4>Nedávná aktivita</h4><div>${act}<div class="dim">… /resume pro víc</div></div>
+    <h4>${o.newsTitle||'Co je nového'}</h4><div>${nws}</div></div></div>`}
+function agentRun(el,cfg){
+  el.innerHTML=welcomeBox(cfg.box)+`<div class="tline"><span class="p">&gt;</span> <span class="typed"></span><span class="cursor"></span></div><div class="steps"></div>`;
+  const typed=$('.typed',el),steps=$('.steps',el),cur=$('.cursor',el);
+  let run=0;
+  const play=()=>{const id=++run;typed.textContent='';steps.innerHTML='';cur.style.display='';
+    let i=0;const txt=cfg.prompt;
+    const type=()=>{if(id!==run)return;i=Math.min(txt.length,i+(reduce?txt.length:3));typed.textContent=txt.slice(0,i);if(i<txt.length)setTimeout(type,14);else{cur.style.display='none';setTimeout(()=>next(0),400)}};
+    const next=k=>{if(id!==run||k>=cfg.steps.length){cfg.onDone&&id===run&&cfg.onDone();return}
+      const s=cfg.steps[k];const d=document.createElement('div');d.className='step';
+      d.innerHTML=`<div>${s.t}${s.bar?`<div class="pbar"><span class="tr"><i></i></span><em>${s.bar[0]}</em><span style="color:#8e8e92">${s.bar[1]}</span></div>`:''}${s.sub?`<span class="sub">└ ${s.sub}</span>`:''}</div>`;
+      steps.appendChild(d);requestAnimationFrame(()=>{d.classList.add('on');const b=$('.tr i',d);if(b)setTimeout(()=>b.style.width='100%',60)});
+      setTimeout(()=>{d.classList.add('done');next(k+1)},reduce?0:(s.bar?1200:700))};
+    type()};
+  onVisible(el,play,.35);
+  return play;
+}
+function setupReveal(){const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}},{threshold:.12});$$('.reveal').forEach(n=>io.observe(n))}
+
+/* label stacked table cells for narrow screens */
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
+
+/* ---------- portfolio-risk-engine additions: Czech number formats, tooltips, line/bar charts ---------- */
+const CZ=(v,d=0)=>Number(v).toLocaleString('cs-CZ',{minimumFractionDigits:d,maximumFractionDigits:d});
+const minus=(v,s)=>(v<0?'−':'')+s;
+const kc=(v,d=0)=>minus(v,CZ(Math.abs(v),d))+' Kč';
+const pct=(v,d=1)=>minus(v,CZ(Math.abs(v),d))+' %';
+const czDate=s=>{const[y,m,d]=s.split('-');return `${+d}. ${+m}. ${y}`};
+function countCZ(el,to,suf='',dec=0){const f=x=>minus(x,CZ(Math.abs(x),dec))+suf;if(reduce){el.textContent=f(to);return}
+  const t0=performance.now(),tick=t=>{const k=Math.min(1,(t-t0)/1200);el.textContent=f(to*(1-(1-k)**3));if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+function tipEl(){let t=$('#tip');if(!t){t=document.createElement('div');t.id='tip';t.className='tip';t.setAttribute('role','status');document.body.appendChild(t)}return t}
+function showTip(html,e){const t=tipEl();t.innerHTML=html;t.style.display='block';
+  const x=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8),y=e.clientY+16+t.offsetHeight>innerHeight?e.clientY-t.offsetHeight-12:e.clientY+16;t.style.left=x+'px';t.style.top=y+'px'}
+function hideTip(){tipEl().style.display='none'}
+function niceTicks(lo,hi,n=4){const span=hi-lo||1,step0=span/n,p=10**Math.floor(Math.log10(step0)),step=[1,2,2.5,5,10].map(k=>k*p).find(s=>s>=step0);
+  const out=[];for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9;v+=step)out.push(+v.toFixed(10));return out}
+/* plot(el,{n, series:[{v,c,w,area,dash}], bars:[{v,c}], yfmt, xlab:i=>label|'' , xticks:[i...], dots:[{i,v,c}], hover:i=>html, lo, hi})
+   one y-axis only; bars are drawn per index from zero */
+function plot(el,o){
+  return fig(el,(W,H)=>{
+    const L=o.left??58,R=12,T=10,B=24,n=o.n;
+    const vals=[...(o.series||[]).flatMap(s=>s.v),...(o.bars||[]).flatMap(b=>b.v),...(o.zero?[0]:[])].filter(v=>v!=null);
+    let lo=o.lo??Math.min(...vals),hi=o.hi??Math.max(...vals);const pad=(hi-lo)*.06;lo-=o.lo!=null?0:pad;hi+=o.hi!=null?0:pad;
+    const X=i=>L+(n<2?0:(W-L-R)*i/(n-1)),Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo||1));
+    const bw=o.bars?Math.max(2,(W-L-R)/n*.36):0;
+    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label||'')}">`;
+    for(const t of niceTicks(lo,hi,o.yt||4))s+=`<line class="${t===0?'zero':'grid'}" x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${o.yfmt(t)}</text>`;
+    for(const i of o.xticks||[])s+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${o.xlab(i)}</text>`;
+    (o.bars||[]).forEach((b,k)=>b.v.forEach((v,i)=>{if(v==null)return;const x=X(i)+(k-(o.bars.length-1)/2)*(bw+2)-bw/2,y0=Y(0),y=Y(v),h=Math.abs(y-y0),r=Math.min(4,h,bw/2);
+      s+=v>=0?`<path d="M${x},${y0}V${y+r}Q${x},${y} ${x+r},${y}H${x+bw-r}Q${x+bw},${y} ${x+bw},${y+r}V${y0}Z" fill="${b.c}"/>`
+              :`<path d="M${x},${y0}V${y-r}Q${x},${y} ${x+r},${y}H${x+bw-r}Q${x+bw},${y} ${x+bw},${y-r}V${y0}Z" fill="${b.c}"/>`}));
+    for(const sr of o.series||[]){const p=sr.v.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);
+      if(sr.area!=null)s+=`<path d="${line(p)}L${p.at(-1)[0]},${Y(sr.area)}L${p[0][0]},${Y(sr.area)}Z" fill="${sr.c}" opacity=".18"/>`;
+      s+=`<path d="${line(p)}" fill="none" stroke="${sr.c}" stroke-width="${sr.w||2}" stroke-linejoin="round"${sr.dash?' stroke-dasharray="5 4"':''}/>`;
+      if(sr.dot)s+=`<circle cx="${p.at(-1)[0]}" cy="${p.at(-1)[1]}" r="4" fill="${sr.c}" stroke="#121317" stroke-width="2"/>`}
+    for(const d of o.dots||[])s+=`<circle cx="${X(d.i)}" cy="${Y(d.v)}" r="${d.r||4}" fill="${d.c}" stroke="#121317" stroke-width="2"/>`;
+    s+=`<line class="xh" y1="${T}" y2="${H-B}" x1="-9" x2="-9"/><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent"/></svg>`;
+    el.innerHTML=s;
+    if(!o.hover)return;
+    const svg=el.firstChild,xh=svg.querySelector('.xh');
+    const at=e=>{const r=svg.getBoundingClientRect();return clamp(Math.round((e.clientX-r.left-L)/((W-L-R)/(n-1||1))),0,n-1)};
+    svg.onpointermove=e=>{const i=at(e);xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));showTip(o.hover(i),e)};
+    svg.onpointerleave=()=>{xh.setAttribute('x1',-9);xh.setAttribute('x2',-9);hideTip()};
+  });
+}
+
+$$('.brand-bot').forEach(n=>n.innerHTML=robotSVG());
+
+const D={"res": {"period": ["2020-12-01", "2026-11-27"], "observations": 1505, "portfolio_value_czk": 1000000, "weights": {"SPY": 0.35, "VGK": 0.15, "CEZ": 0.1, "KOMB": 0.1, "AGG": 0.2, "GLD": 0.1}, "annual_return": 0.1334, "annual_volatility": 0.1153, "max_drawdown": -0.1092, "student_t_dof": 3.88, "asset_annual_vol": {"SPY": 0.1833, "VGK": 0.1767, "CEZ": 0.2352, "KOMB": 0.2221, "AGG": 0.1004, "GLD": 0.1907}, "var_es": {"hist_95_1d": {"VaR": 10508, "ES": 16439}, "param_95_1d": {"VaR": 11427, "ES": 14462}, "mc_norm_95_1d": {"VaR": 11460, "ES": 14478}, "mc_t_95_1d": {"VaR": 10320, "ES": 16013}, "hist_99_1d": {"VaR": 20577, "ES": 26590}, "param_99_1d": {"VaR": 16378, "ES": 18839}, "mc_norm_99_1d": {"VaR": 16366, "ES": 18766}, "mc_t_99_1d": {"VaR": 18707, "ES": 26733}, "hist_95_10d": {"VaR": 25659, "ES": 39443}, "param_95_10d": {"VaR": 32554, "ES": 42154}, "mc_norm_95_10d": {"VaR": 32346, "ES": 42103}, "mc_t_95_10d": {"VaR": 31060, "ES": 43115}, "hist_99_10d": {"VaR": 47577, "ES": 56655}, "param_99_10d": {"VaR": 48211, "ES": 55996}, "mc_norm_99_10d": {"VaR": 48187, "ES": 56030}, "mc_t_99_10d": {"VaR": 49513, "ES": 62363}}, "component_var_99": {"SPY": {"czk": 8408, "share": 0.4975}, "VGK": {"czk": 3344, "share": 0.1979}, "CEZ": {"czk": 1074, "share": 0.0635}, "KOMB": {"czk": 1194, "share": 0.0707}, "AGG": {"czk": 1573, "share": 0.0931}, "GLD": {"czk": 1308, "share": 0.0774}}, "backtest_99": {"var_hist": {"days": 1255, "exceptions": 22, "expected": 12.6, "kupiec_p": 0.015, "christoffersen_p": 0.399, "last250_exceptions": 3, "basel_zone_last250": "green"}, "var_norm": {"days": 1255, "exceptions": 28, "expected": 12.6, "kupiec_p": 0.0, "christoffersen_p": 0.655, "last250_exceptions": 6, "basel_zone_last250": "yellow"}}, "stress_tests": [{"scenario": "2022 inflation & rate hikes (3 Jan - 12 Oct 2022)", "type": "historical", "pnl_czk": -90684, "pnl_pct": -0.0907}, {"scenario": "April 2025 tariff shock (2 - 8 Apr 2025)", "type": "historical", "pnl_czk": -74838, "pnl_pct": -0.0748}, {"scenario": "Worst day in sample (2025-04-04)", "type": "historical", "pnl_czk": -40577, "pnl_pct": -0.0406}, {"scenario": "Equity crash (-30%), CZK weakens 5%", "type": "hypothetical", "pnl_czk": -160950, "pnl_pct": -0.1609}, {"scenario": "Koruna strengthens 10% vs USD", "type": "hypothetical", "pnl_czk": -80000, "pnl_pct": -0.08}, {"scenario": "Rates +200 bp", "type": "hypothetical", "pnl_czk": -82000, "pnl_pct": -0.082}, {"scenario": "Stagflation", "type": "hypothetical", "pnl_czk": -73915, "pnl_pct": -0.0739}], "mc_one_year_value_quantiles": {"0.01": 869552, "0.05": 939939, "0.5": 1135504, "0.95": 1375348}, "mc_one_year_prob_loss": 0.1344}, "val": {"d": ["2020-12-06", "2020-12-13", "2020-12-20", "2020-12-27", "2021-01-03", "2021-01-10", "2021-01-17", "2021-01-24", "2021-01-31", "2021-02-07", "2021-02-14", "2021-02-21", "2021-02-28", "2021-03-07", "2021-03-14", "2021-03-21", "2021-03-28", "2021-04-04", "2021-04-11", "2021-04-18", "2021-04-25", "2021-05-02", "2021-05-09", "2021-05-16", "2021-05-23", "2021-05-30", "2021-06-06", "2021-06-13", "2021-06-20", "2021-06-27", "2021-07-04", "2021-07-11", "2021-07-18", "2021-07-25", "2021-08-01", "2021-08-08", "2021-08-15", "2021-08-22", "2021-08-29", "2021-09-05", "2021-09-12", "2021-09-19", "2021-09-26", "2021-10-03", "2021-10-10", "2021-10-17", "2021-10-24", "2021-10-31", "2021-11-07", "2021-11-14", "2021-11-21", "2021-11-28", "2021-12-05", "2021-12-12", "2021-12-19", "2021-12-26", "2022-01-02", "2022-01-09", "2022-01-16", "2022-01-23", "2022-01-30", "2022-02-06", "2022-02-13", "2022-02-20", "2022-02-27", "2022-03-06", "2022-03-13", "2022-03-20", "2022-03-27", "2022-04-03", "2022-04-10", "2022-04-17", "2022-04-24", "2022-05-01", "2022-05-08", "2022-05-15", "2022-05-22", "2022-05-29", "2022-06-05", "2022-06-12", "2022-06-19", "2022-06-26", "2022-07-03", "2022-07-10", "2022-07-17", "2022-07-24", "2022-07-31", "2022-08-07", "2022-08-14", "2022-08-21", "2022-08-28", "2022-09-04", "2022-09-11", "2022-09-18", "2022-09-25", "2022-10-02", "2022-10-09", "2022-10-16", "2022-10-23", "2022-10-30", "2022-11-06", "2022-11-13", "2022-11-20", "2022-11-27", "2022-12-04", "2022-12-11", "2022-12-18", "2022-12-25", "2023-01-01", "2023-01-08", "2023-01-15", "2023-01-22", "2023-01-29", "2023-02-05", "2023-02-12", "2023-02-19", "2023-02-26", "2023-03-05", "2023-03-12", "2023-03-19", "2023-03-26", "2023-04-02", "2023-04-09", "2023-04-16", "2023-04-23", "2023-04-30", "2023-05-07", "2023-05-14", "2023-05-21", "2023-05-28", "2023-06-04", "2023-06-11", "2023-06-18", "2023-06-25", "2023-07-02", "2023-07-09", "2023-07-16", "2023-07-23", "2023-07-30", "2023-08-06", "2023-08-13", "2023-08-20", "2023-08-27", "2023-09-03", "2023-09-10", "2023-09-17", "2023-09-24", "2023-10-01", "2023-10-08", "2023-10-15", "2023-10-22", "2023-10-29", "2023-11-05", "2023-11-12", "2023-11-19", "2023-11-26", "2023-12-03", "2023-12-10", "2023-12-17", "2023-12-24", "2023-12-31", "2024-01-07", "2024-01-14", "2024-01-21", "2024-01-28", "2024-02-04", "2024-02-11", "2024-02-18", "2024-02-25", "2024-03-03", "2024-03-10", "2024-03-17", "2024-03-24", "2024-03-31", "2024-04-07", "2024-04-14", "2024-04-21", "2024-04-28", "2024-05-05", "2024-05-12", "2024-05-19", "2024-05-26", "2024-06-02", "2024-06-09", "2024-06-16", "2024-06-23", "2024-06-30", "2024-07-07", "2024-07-14", "2024-07-21", "2024-07-28", "2024-08-04", "2024-08-11", "2024-08-18", "2024-08-25", "2024-09-01", "2024-09-08", "2024-09-15", "2024-09-22", "2024-09-29", "2024-10-06", "2024-10-13", "2024-10-20", "2024-10-27", "2024-11-03", "2024-11-10", "2024-11-17", "2024-11-24", "2024-12-01", "2024-12-08", "2024-12-15", "2024-12-22", "2024-12-29", "2025-01-05", "2025-01-12", "2025-01-19", "2025-01-26", "2025-02-02", "2025-02-09", "2025-02-16", "2025-02-23", "2025-03-02", "2025-03-09", "2025-03-16", "2025-03-23", "2025-03-30", "2025-04-06", "2025-04-13", "2025-04-20", "2025-04-27", "2025-05-04", "2025-05-11", "2025-05-18", "2025-05-25", "2025-06-01", "2025-06-08", "2025-06-15", "2025-06-22", "2025-06-29", "2025-07-06", "2025-07-13", "2025-07-20", "2025-07-27", "2025-08-03", "2025-08-10", "2025-08-17", "2025-08-24", "2025-08-31", "2025-09-07", "2025-09-14", "2025-09-21", "2025-09-28", "2025-10-05", "2025-10-12", "2025-10-19", "2025-10-26", "2025-11-02", "2025-11-09", "2025-11-16", "2025-11-23", "2025-11-30", "2025-12-07", "2025-12-14", "2025-12-21", "2025-12-28", "2026-01-04", "2026-01-11", "2026-01-18", "2026-01-25", "2026-02-01", "2026-02-08", "2026-02-15", "2026-02-22", "2026-03-01", "2026-03-08", "2026-03-15", "2026-03-22", "2026-03-29", "2026-04-05", "2026-04-12", "2026-04-19", "2026-04-26", "2026-05-03", "2026-05-10", "2026-05-17", "2026-05-24", "2026-05-31", "2026-06-07", "2026-06-14", "2026-06-21", "2026-06-28", "2026-07-05", "2026-07-12", "2026-07-19", "2026-07-26", "2026-08-02", "2026-08-09", "2026-08-16", "2026-08-23", "2026-08-30", "2026-09-06", "2026-09-13", "2026-09-20", "2026-09-27", "2026-10-04", "2026-10-11", "2026-10-18", "2026-10-25", "2026-11-01", "2026-11-08", "2026-11-15", "2026-11-22", "2026-11-29"], "v": [1012796.0, 1008271.0, 1015938.0, 1024208.0, 1029468.0, 1053045.0, 1046778.0, 1047578.0, 1026027.0, 1059361.0, 1052033.0, 1047299.0, 1039819.0, 1055654.0, 1071028.0, 1069150.0, 1090446.0, 1097343.0, 1093444.0, 1109464.0, 1096834.0, 1089781.0, 1107884.0, 1098439.0, 1098005.0, 1111879.0, 1127873.0, 1122856.0, 1124615.0, 1133952.0, 1151939.0, 1171339.0, 1152186.0, 1172202.0, 1164100.0, 1171071.0, 1193834.0, 1201062.0, 1209158.0, 1201727.0, 1192866.0, 1195003.0, 1199623.0, 1206581.0, 1222829.0, 1232313.0, 1231888.0, 1244579.0, 1269951.0, 1266728.0, 1269321.0, 1265703.0, 1257796.0, 1289615.0, 1272206.0, 1289208.0, 1282806.0, 1258904.0, 1251953.0, 1214840.0, 1234950.0, 1217691.0, 1219083.0, 1220324.0, 1243000.0, 1256666.0, 1226125.0, 1253512.0, 1265482.0, 1259916.0, 1271779.0, 1262569.0, 1243883.0, 1255186.0, 1236911.0, 1257404.0, 1236899.0, 1253427.0, 1248901.0, 1225371.0, 1188047.0, 1229464.0, 1194434.0, 1230251.0, 1229386.0, 1240035.0, 1270030.0, 1258744.0, 1275262.0, 1278847.0, 1258963.0, 1214512.0, 1245732.0, 1222935.0, 1193426.0, 1165274.0, 1190620.0, 1166323.0, 1197401.0, 1208690.0, 1221830.0, 1235594.0, 1210912.0, 1218402.0, 1214631.0, 1182983.0, 1164295.0, 1167841.0, 1159840.0, 1197577.0, 1195162.0, 1193992.0, 1213015.0, 1214288.0, 1224916.0, 1232925.0, 1221884.0, 1234962.0, 1211902.0, 1229941.0, 1203136.0, 1226332.0, 1237667.0, 1236551.0, 1250036.0, 1246318.0, 1250094.0, 1256655.0, 1256412.0, 1255630.0, 1268675.0, 1265290.0, 1275142.0, 1251846.0, 1277034.0, 1272480.0, 1268409.0, 1291833.0, 1319902.0, 1312550.0, 1305151.0, 1289748.0, 1305721.0, 1313683.0, 1322053.0, 1343352.0, 1316206.0, 1308932.0, 1307900.0, 1335956.0, 1312783.0, 1304888.0, 1335073.0, 1330287.0, 1337590.0, 1334764.0, 1352151.0, 1363989.0, 1363404.0, 1383723.0, 1391057.0, 1391299.0, 1402200.0, 1407355.0, 1412440.0, 1423656.0, 1457434.0, 1468577.0, 1479070.0, 1481490.0, 1484127.0, 1485803.0, 1503669.0, 1520749.0, 1516359.0, 1529165.0, 1514577.0, 1512084.0, 1508158.0, 1533645.0, 1530389.0, 1533761.0, 1530747.0, 1519998.0, 1552849.0, 1569486.0, 1574271.0, 1592078.0, 1614560.0, 1590592.0, 1596166.0, 1590690.0, 1564223.0, 1593214.0, 1583934.0, 1583900.0, 1551990.0, 1591504.0, 1594871.0, 1616259.0, 1626019.0, 1643257.0, 1665512.0, 1660944.0, 1643065.0, 1678970.0, 1683852.0, 1724612.0, 1721409.0, 1721624.0, 1726463.0, 1720955.0, 1715567.0, 1747242.0, 1729684.0, 1770885.0, 1784135.0, 1785531.0, 1800859.0, 1816555.0, 1808212.0, 1814374.0, 1765852.0, 1753698.0, 1757228.0, 1765828.0, 1643473.0, 1680450.0, 1672396.0, 1712314.0, 1741059.0, 1763447.0, 1802682.0, 1777673.0, 1778769.0, 1773791.0, 1760272.0, 1763435.0, 1771515.0, 1781209.0, 1784706.0, 1797326.0, 1792859.0, 1809218.0, 1801787.0, 1817047.0, 1838502.0, 1827298.0, 1846267.0, 1842953.0, 1835711.0, 1859145.0, 1872612.0, 1880570.0, 1889968.0, 1915158.0, 1920050.0, 1922508.0, 1917336.0, 1904069.0, 1935451.0, 1938638.0, 1919855.0, 1943720.0, 1956165.0, 1941450.0, 2002013.0, 2009416.0, 1986928.0, 1961936.0, 1996548.0, 1962163.0, 1992463.0, 1990954.0, 1984210.0, 1960117.0, 1922649.0, 1901809.0, 1958400.0, 1979052.0, 2015950.0, 2014774.0, 2002468.0, 2028400.0, 2022792.0, 2047143.0, 2050240.0, 2021789.0, 2032655.0, 2043488.0, 2044365.0, 2056559.0, 2076344.0, 2058967.0, 2074938.0, 2075924.0, 2129111.0, 2130195.0, 2106683.0, 2109829.0, 2118880.0, 2105653.0, 2112812.0, 2132167.0, 2129120.0, 2135505.0, 2139446.0, 2113051.0, 2120512.0, 2100935.0, 2141912.0, 2048882.0, 2112716.0], "dd": [-0.74, -1.48, -1.55, -1.18, -0.69, -0.46, -1.1, -1.27, -3.3, -2.46, -1.23, -1.29, -2.31, -2.1, -0.56, -1.14, -1.3, -0.34, -0.83, -0.59, -1.38, -1.77, -1.17, -2.5, -2.23, -0.57, 0.0, -0.62, -0.83, -0.62, -0.09, -0.73, -1.74, -1.97, -0.78, -0.46, 0.0, -0.36, -0.57, -1.09, -1.53, -1.78, -1.71, -1.3, -0.71, -0.45, -0.12, -0.41, -0.55, -1.13, -0.8, -1.1, -2.24, -1.28, -1.35, -1.84, -1.03, -2.88, -4.05, -6.28, -6.63, -6.06, -5.95, -5.85, -7.51, -3.98, -6.04, -5.59, -3.74, -3.49, -2.57, -2.97, -4.04, -3.84, -4.58, -4.7, -4.73, -5.76, -3.89, -5.47, -8.34, -7.15, -7.85, -6.77, -6.41, -5.47, -4.29, -3.23, -2.76, -1.45, -2.98, -6.41, -6.28, -5.76, -8.03, -10.2, -8.85, -10.12, -9.54, -8.35, -7.79, -8.16, -7.01, -6.83, -6.8, -8.84, -10.28, -10.48, -10.79, -10.32, -8.33, -8.36, -7.57, -7.07, -5.91, -5.24, -5.93, -6.74, -6.83, -7.56, -7.29, -7.16, -5.05, -4.71, -3.98, -5.05, -4.35, -3.64, -3.37, -4.05, -3.27, -2.53, -1.74, -3.53, -3.58, -1.94, -2.87, -2.31, 0.0, -0.99, -1.12, -2.28, -2.33, -0.74, -0.13, -0.48, -2.5, -3.03, -3.81, -2.69, -2.74, -3.46, -3.27, -2.42, -1.72, -1.15, -1.5, -0.47, -1.72, -0.96, -0.14, -0.19, -0.35, -0.94, -0.26, -0.83, 0.0, -1.05, -0.71, -0.98, -0.58, -0.7, -1.13, -0.43, -1.05, -0.59, -1.48, -2.22, -2.35, -1.2, -0.61, -0.59, -1.02, -1.13, -0.1, -0.36, -0.61, 0.0, -0.15, -1.65, -2.08, -1.75, -5.23, -3.63, -2.93, -2.82, -4.14, -3.13, -2.28, -1.2, -0.43, -0.09, -0.1, -0.32, -1.91, -1.57, -0.62, -0.23, -0.52, -0.7, -0.7, -2.5, -1.21, -1.23, -1.0, -0.86, -0.11, -1.16, -0.3, -0.79, -1.43, -2.72, -4.51, -6.04, -4.56, -3.74, -10.41, -10.92, -8.94, -10.22, -6.92, -5.18, -2.49, -3.18, -3.03, -3.54, -4.04, -3.87, -4.04, -3.65, -3.32, -2.59, -2.4, -1.37, -1.98, -1.56, -1.27, -0.63, -0.75, -0.91, -1.09, -0.47, -0.17, -0.93, -0.44, -0.58, -0.28, -0.6, -1.8, -2.97, -1.45, -1.36, -1.67, -1.62, -0.18, -1.0, 0.0, -0.5, -2.45, -2.41, -1.58, -2.4, -2.51, -1.43, -1.62, -2.5, -4.36, -5.48, -4.77, -3.45, -1.72, -1.28, -0.92, -0.96, -0.72, -0.41, -0.5, -1.86, -2.61, -1.34, -0.78, -0.47, -0.52, -0.84, -0.96, -1.46, 0.0, -0.2, -1.67, -1.06, -1.32, -1.59, -1.41, -0.58, -1.12, -0.78, -0.43, -1.41, -1.72, -2.63, -1.59, -5.04, -2.99]}, "bt": {"d": ["2021-11-29", "2021-11-30", "2021-12-01", "2021-12-02", "2021-12-03", "2021-12-06", "2021-12-07", "2021-12-08", "2021-12-09", "2021-12-10", "2021-12-13", "2021-12-14", "2021-12-15", "2021-12-16", "2021-12-17", "2021-12-20", "2021-12-21", "2021-12-22", "2021-12-23", "2021-12-27", "2021-12-28", "2021-12-29", "2021-12-30", "2021-12-31", "2022-01-03", "2022-01-04", "2022-01-05", "2022-01-06", "2022-01-07", "2022-01-10", "2022-01-11", "2022-01-12", "2022-01-13", "2022-01-14", "2022-01-18", "2022-01-19", "2022-01-20", "2022-01-21", "2022-01-24", "2022-01-25", "2022-01-26", "2022-01-27", "2022-01-28", "2022-01-31", "2022-02-01", "2022-02-02", "2022-02-03", "2022-02-04", "2022-02-07", "2022-02-08", "2022-02-09", "2022-02-10", "2022-02-11", "2022-02-14", "2022-02-15", "2022-02-16", "2022-02-17", "2022-02-18", "2022-02-22", "2022-02-23", "2022-02-24", "2022-02-25", "2022-02-28", "2022-03-01", "2022-03-02", "2022-03-03", "2022-03-04", "2022-03-07", "2022-03-08", "2022-03-09", "2022-03-10", "2022-03-11", "2022-03-14", "2022-03-15", "2022-03-16", "2022-03-17", "2022-03-18", "2022-03-21", "2022-03-22", "2022-03-23", "2022-03-24", "2022-03-25", "2022-03-28", "2022-03-29", "2022-03-30", "2022-03-31", "2022-04-01", "2022-04-04", "2022-04-05", "2022-04-06", "2022-04-07", "2022-04-08", "2022-04-11", "2022-04-12", "2022-04-13", "2022-04-14", "2022-04-18", "2022-04-19", "2022-04-20", "2022-04-21", "2022-04-22", "2022-04-25", "2022-04-26", "2022-04-27", "2022-04-28", "2022-04-29", "2022-05-02", "2022-05-03", "2022-05-04", "2022-05-05", "2022-05-06", "2022-05-09", "2022-05-10", "2022-05-11", "2022-05-12", "2022-05-13", "2022-05-16", "2022-05-17", "2022-05-18", "2022-05-19", "2022-05-20", "2022-05-23", "2022-05-24", "2022-05-25", "2022-05-26", "2022-05-27", "2022-05-31", "2022-06-01", "2022-06-02", "2022-06-03", "2022-06-06", "2022-06-07", "2022-06-08", "2022-06-09", "2022-06-10", "2022-06-13", "2022-06-14", "2022-06-15", "2022-06-16", "2022-06-17", "2022-06-21", "2022-06-22", "2022-06-23", "2022-06-24", "2022-06-27", "2022-06-28", "2022-06-29", "2022-06-30", "2022-07-01", "2022-07-05", "2022-07-06", "2022-07-07", "2022-07-08", "2022-07-11", "2022-07-12", "2022-07-13", "2022-07-14", "2022-07-15", "2022-07-18", "2022-07-19", "2022-07-20", "2022-07-21", "2022-07-22", "2022-07-25", "2022-07-26", "2022-07-27", "2022-07-28", "2022-07-29", "2022-08-01", "2022-08-02", "2022-08-03", "2022-08-04", "2022-08-05", "2022-08-08", "2022-08-09", "2022-08-10", "2022-08-11", "2022-08-12", "2022-08-15", "2022-08-16", "2022-08-17", "2022-08-18", "2022-08-19", "2022-08-22", "2022-08-23", "2022-08-24", "2022-08-25", "2022-08-26", "2022-08-29", "2022-08-30", "2022-08-31", "2022-09-01", "2022-09-02", "2022-09-06", "2022-09-07", "2022-09-08", "2022-09-09", "2022-09-12", "2022-09-13", "2022-09-14", "2022-09-15", "2022-09-16", "2022-09-19", "2022-09-20", "2022-09-21", "2022-09-22", "2022-09-23", "2022-09-26", "2022-09-27", "2022-09-28", "2022-09-29", "2022-09-30", "2022-10-03", "2022-10-04", "2022-10-05", "2022-10-06", "2022-10-07", "2022-10-10", "2022-10-11", "2022-10-12", "2022-10-13", "2022-10-14", "2022-10-17", "2022-10-18", "2022-10-19", "2022-10-20", "2022-10-21", "2022-10-24", "2022-10-25", "2022-10-26", "2022-10-27", "2022-10-28", "2022-10-31", "2022-11-01", "2022-11-02", "2022-11-03", "2022-11-04", "2022-11-07", "2022-11-08", "2022-11-09", "2022-11-10", "2022-11-11", "2022-11-14", "2022-11-15", "2022-11-16", "2022-11-17", "2022-11-18", "2022-11-21", "2022-11-22", "2022-11-23", "2022-11-25", "2022-11-28", "2022-11-29", "2022-11-30", "2022-12-01", "2022-12-02", "2022-12-05", "2022-12-06", "2022-12-07", "2022-12-08", "2022-12-09", "2022-12-12", "2022-12-13", "2022-12-14", "2022-12-15", "2022-12-16", "2022-12-19", "2022-12-20", "2022-12-21", "2022-12-22", "2022-12-23", "2022-12-27", "2022-12-28", "2022-12-29", "2022-12-30", "2023-01-03", "2023-01-04", "2023-01-05", "2023-01-06", "2023-01-09", "2023-01-10", "2023-01-11", "2023-01-12", "2023-01-13", "2023-01-17", "2023-01-18", "2023-01-19", "2023-01-20", "2023-01-23", "2023-01-24", "2023-01-25", "2023-01-26", "2023-01-27", "2023-01-30", "2023-01-31", "2023-02-01", "2023-02-02", "2023-02-03", "2023-02-06", "2023-02-07", "2023-02-08", "2023-02-09", "2023-02-10", "2023-02-13", "2023-02-14", "2023-02-15", "2023-02-16", "2023-02-17", "2023-02-21", "2023-02-22", "2023-02-23", "2023-02-24", "2023-02-27", "2023-02-28", "2023-03-01", "2023-03-02", "2023-03-03", "2023-03-06", "2023-03-07", "2023-03-08", "2023-03-09", "2023-03-10", "2023-03-13", "2023-03-14", "2023-03-15", "2023-03-16", "2023-03-17", "2023-03-20", "2023-03-21", "2023-03-22", "2023-03-23", "2023-03-24", "2023-03-27", "2023-03-28", "2023-03-29", "2023-03-30", "2023-03-31", "2023-04-03", "2023-04-04", "2023-04-05", "2023-04-06", "2023-04-10", "2023-04-11", "2023-04-12", "2023-04-13", "2023-04-14", "2023-04-17", "2023-04-18", "2023-04-19", "2023-04-20", "2023-04-21", "2023-04-24", "2023-04-25", "2023-04-26", "2023-04-27", "2023-04-28", "2023-05-01", "2023-05-02", "2023-05-03", "2023-05-04", "2023-05-05", "2023-05-08", "2023-05-09", "2023-05-10", "2023-05-11", "2023-05-12", "2023-05-15", "2023-05-16", "2023-05-17", "2023-05-18", "2023-05-19", "2023-05-22", "2023-05-23", "2023-05-24", "2023-05-25", "2023-05-26", "2023-05-30", "2023-05-31", "2023-06-01", "2023-06-02", "2023-06-05", "2023-06-06", "2023-06-07", "2023-06-08", "2023-06-09", "2023-06-12", "2023-06-13", "2023-06-14", "2023-06-15", "2023-06-16", "2023-06-20", "2023-06-21", "2023-06-22", "2023-06-23", "2023-06-26", "2023-06-27", "2023-06-28", "2023-06-29", "2023-06-30", "2023-07-03", "2023-07-05", "2023-07-06", "2023-07-07", "2023-07-10", "2023-07-11", "2023-07-12", "2023-07-13", "2023-07-14", "2023-07-17", "2023-07-18", "2023-07-19", "2023-07-20", "2023-07-21", "2023-07-24", "2023-07-25", "2023-07-26", "2023-07-27", "2023-07-28", "2023-07-31", "2023-08-01", "2023-08-02", "2023-08-03", "2023-08-04", "2023-08-07", "2023-08-08", "2023-08-09", "2023-08-10", "2023-08-11", "2023-08-14", "2023-08-15", "2023-08-16", "2023-08-17", "2023-08-18", "2023-08-21", "2023-08-22", "2023-08-23", "2023-08-24", "2023-08-25", "2023-08-28", "2023-08-29", "2023-08-30", "2023-08-31", "2023-09-01", "2023-09-05", "2023-09-06", "2023-09-07", "2023-09-08", "2023-09-11", "2023-09-12", "2023-09-13", "2023-09-14", "2023-09-15", "2023-09-18", "2023-09-19", "2023-09-20", "2023-09-21", "2023-09-22", "2023-09-25", "2023-09-26", "2023-09-27", "2023-09-28", "2023-09-29", "2023-10-02", "2023-10-03", "2023-10-04", "2023-10-05", "2023-10-06", "2023-10-09", "2023-10-10", "2023-10-11", "2023-10-12", "2023-10-13", "2023-10-16", "2023-10-17", "2023-10-18", "2023-10-19", "2023-10-20", "2023-10-23", "2023-10-24", "2023-10-25", "2023-10-26", "2023-10-27", "2023-10-30", "2023-10-31", "2023-11-01", "2023-11-02", "2023-11-03", "2023-11-06", "2023-11-07", "2023-11-08", "2023-11-09", "2023-11-10", "2023-11-13", "2023-11-14", "2023-11-15", "2023-11-16", "2023-11-17", "2023-11-20", "2023-11-21", "2023-11-22", "2023-11-24", "2023-11-27", "2023-11-28", "2023-11-29", "2023-11-30", "2023-12-01", "2023-12-04", "2023-12-05", "2023-12-06", "2023-12-07", "2023-12-08", "2023-12-11", "2023-12-12", "2023-12-13", "2023-12-14", "2023-12-15", "2023-12-18", "2023-12-19", "2023-12-20", "2023-12-21", "2023-12-22", "2023-12-26", "2023-12-27", "2023-12-28", "2023-12-29", "2024-01-02", "2024-01-03", "2024-01-04", "2024-01-05", "2024-01-08", "2024-01-09", "2024-01-10", "2024-01-11", "2024-01-12", "2024-01-16", "2024-01-17", "2024-01-18", "2024-01-19", "2024-01-22", "2024-01-23", "2024-01-24", "2024-01-25", "2024-01-26", "2024-01-29", "2024-01-30", "2024-01-31", "2024-02-01", "2024-02-02", "2024-02-05", "2024-02-06", "2024-02-07", "2024-02-08", "2024-02-09", "2024-02-12", "2024-02-13", "2024-02-14", "2024-02-15", "2024-02-16", "2024-02-20", "2024-02-21", "2024-02-22", "2024-02-23", "2024-02-26", "2024-02-27", "2024-02-28", "2024-02-29", "2024-03-01", "2024-03-04", "2024-03-05", "2024-03-06", "2024-03-07", "2024-03-08", "2024-03-11", "2024-03-12", "2024-03-13", "2024-03-14", "2024-03-15", "2024-03-18", "2024-03-19", "2024-03-20", "2024-03-21", "2024-03-22", "2024-03-25", "2024-03-26", "2024-03-27", "2024-03-28", "2024-04-01", "2024-04-02", "2024-04-03", "2024-04-04", "2024-04-05", "2024-04-08", "2024-04-09", "2024-04-10", "2024-04-11", "2024-04-12", "2024-04-15", "2024-04-16", "2024-04-17", "2024-04-18", "2024-04-19", "2024-04-22", "2024-04-23", "2024-04-24", "2024-04-25", "2024-04-26", "2024-04-29", "2024-04-30", "2024-05-01", "2024-05-02", "2024-05-03", "2024-05-06", "2024-05-07", "2024-05-08", "2024-05-09", "2024-05-10", "2024-05-13", "2024-05-14", "2024-05-15", "2024-05-16", "2024-05-17", "2024-05-20", "2024-05-21", "2024-05-22", "2024-05-23", "2024-05-24", "2024-05-28", "2024-05-29", "2024-05-30", "2024-05-31", "2024-06-03", "2024-06-04", "2024-06-05", "2024-06-06", "2024-06-07", "2024-06-10", "2024-06-11", "2024-06-12", "2024-06-13", "2024-06-14", "2024-06-17", "2024-06-18", "2024-06-20", "2024-06-21", "2024-06-24", "2024-06-25", "2024-06-26", "2024-06-27", "2024-06-28", "2024-07-01", "2024-07-02", "2024-07-03", "2024-07-05", "2024-07-08", "2024-07-09", "2024-07-10", "2024-07-11", "2024-07-12", "2024-07-15", "2024-07-16", "2024-07-17", "2024-07-18", "2024-07-19", "2024-07-22", "2024-07-23", "2024-07-24", "2024-07-25", "2024-07-26", "2024-07-29", "2024-07-30", "2024-07-31", "2024-08-01", "2024-08-02", "2024-08-05", "2024-08-06", "2024-08-07", "2024-08-08", "2024-08-09", "2024-08-12", "2024-08-13", "2024-08-14", "2024-08-15", "2024-08-16", "2024-08-19", "2024-08-20", "2024-08-21", "2024-08-22", "2024-08-23", "2024-08-26", "2024-08-27", "2024-08-28", "2024-08-29", "2024-08-30", "2024-09-03", "2024-09-04", "2024-09-05", "2024-09-06", "2024-09-09", "2024-09-10", "2024-09-11", "2024-09-12", "2024-09-13", "2024-09-16", "2024-09-17", "2024-09-18", "2024-09-19", "2024-09-20", "2024-09-23", "2024-09-24", "2024-09-25", "2024-09-26", "2024-09-27", "2024-09-30", "2024-10-01", "2024-10-02", "2024-10-03", "2024-10-04", "2024-10-07", "2024-10-08", "2024-10-09", "2024-10-10", "2024-10-11", "2024-10-14", "2024-10-15", "2024-10-16", "2024-10-17", "2024-10-18", "2024-10-21", "2024-10-22", "2024-10-23", "2024-10-24", "2024-10-25", "2024-10-28", "2024-10-29", "2024-10-30", "2024-10-31", "2024-11-01", "2024-11-04", "2024-11-05", "2024-11-06", "2024-11-07", "2024-11-08", "2024-11-11", "2024-11-12", "2024-11-13", "2024-11-14", "2024-11-15", "2024-11-18", "2024-11-19", "2024-11-20", "2024-11-21", "2024-11-22", "2024-11-25", "2024-11-26", "2024-11-27", "2024-11-29", "2024-12-02", "2024-12-03", "2024-12-04", "2024-12-05", "2024-12-06", "2024-12-09", "2024-12-10", "2024-12-11", "2024-12-12", "2024-12-13", "2024-12-16", "2024-12-17", "2024-12-18", "2024-12-19", "2024-12-20", "2024-12-23", "2024-12-24", "2024-12-26", "2024-12-27", "2024-12-30", "2024-12-31", "2025-01-02", "2025-01-03", "2025-01-06", "2025-01-07", "2025-01-08", "2025-01-10", "2025-01-13", "2025-01-14", "2025-01-15", "2025-01-16", "2025-01-17", "2025-01-21", "2025-01-22", "2025-01-23", "2025-01-24", "2025-01-27", "2025-01-28", "2025-01-29", "2025-01-30", "2025-01-31", "2025-02-03", "2025-02-04", "2025-02-05", "2025-02-06", "2025-02-07", "2025-02-10", "2025-02-11", "2025-02-12", "2025-02-13", "2025-02-14", "2025-02-18", "2025-02-19", "2025-02-20", "2025-02-21", "2025-02-24", "2025-02-25", "2025-02-26", "2025-02-27", "2025-02-28", "2025-03-03", "2025-03-04", "2025-03-05", "2025-03-06", "2025-03-07", "2025-03-10", "2025-03-11", "2025-03-12", "2025-03-13", "2025-03-14", "2025-03-17", "2025-03-18", "2025-03-19", "2025-03-20", "2025-03-21", "2025-03-24", "2025-03-25", "2025-03-26", "2025-03-27", "2025-03-28", "2025-03-31", "2025-04-01", "2025-04-02", "2025-04-03", "2025-04-04", "2025-04-07", "2025-04-08", "2025-04-09", "2025-04-10", "2025-04-11", "2025-04-14", "2025-04-15", "2025-04-16", "2025-04-17", "2025-04-21", "2025-04-22", "2025-04-23", "2025-04-24", "2025-04-25", "2025-04-28", "2025-04-29", "2025-04-30", "2025-05-01", "2025-05-02", "2025-05-05", "2025-05-06", "2025-05-07", "2025-05-08", "2025-05-09", "2025-05-12", "2025-05-13", "2025-05-14", "2025-05-15", "2025-05-16", "2025-05-19", "2025-05-20", "2025-05-21", "2025-05-22", "2025-05-23", "2025-05-27", "2025-05-28", "2025-05-29", "2025-05-30", "2025-06-02", "2025-06-03", "2025-06-04", "2025-06-05", "2025-06-06", "2025-06-09", "2025-06-10", "2025-06-11", "2025-06-12", "2025-06-13", "2025-06-16", "2025-06-17", "2025-06-18", "2025-06-20", "2025-06-23", "2025-06-24", "2025-06-25", "2025-06-26", "2025-06-27", "2025-06-30", "2025-07-01", "2025-07-02", "2025-07-03", "2025-07-07", "2025-07-08", "2025-07-09", "2025-07-10", "2025-07-11", "2025-07-14", "2025-07-15", "2025-07-16", "2025-07-17", "2025-07-18", "2025-07-21", "2025-07-22", "2025-07-23", "2025-07-24", "2025-07-25", "2025-07-28", "2025-07-29", "2025-07-30", "2025-07-31", "2025-08-01", "2025-08-04", "2025-08-05", "2025-08-06", "2025-08-07", "2025-08-08", "2025-08-11", "2025-08-12", "2025-08-13", "2025-08-14", "2025-08-15", "2025-08-18", "2025-08-19", "2025-08-20", "2025-08-21", "2025-08-22", "2025-08-25", "2025-08-26", "2025-08-27", "2025-08-28", "2025-08-29", "2025-09-02", "2025-09-03", "2025-09-04", "2025-09-05", "2025-09-08", "2025-09-09", "2025-09-10", "2025-09-11", "2025-09-12", "2025-09-15", "2025-09-16", "2025-09-17", "2025-09-18", "2025-09-19", "2025-09-22", "2025-09-23", "2025-09-24", "2025-09-25", "2025-09-26", "2025-09-29", "2025-09-30", "2025-10-01", "2025-10-02", "2025-10-03", "2025-10-06", "2025-10-07", "2025-10-08", "2025-10-09", "2025-10-10", "2025-10-13", "2025-10-14", "2025-10-15", "2025-10-16", "2025-10-17", "2025-10-20", "2025-10-21", "2025-10-22", "2025-10-23", "2025-10-24", "2025-10-27", "2025-10-28", "2025-10-29", "2025-10-30", "2025-10-31", "2025-11-03", "2025-11-04", "2025-11-05", "2025-11-06", "2025-11-07", "2025-11-10", "2025-11-11", "2025-11-12", "2025-11-13", "2025-11-14", "2025-11-17", "2025-11-18", "2025-11-19", "2025-11-20", "2025-11-21", "2025-11-24", "2025-11-25", "2025-11-26", "2025-11-28", "2025-12-01", "2025-12-02", "2025-12-03", "2025-12-04", "2025-12-05", "2025-12-08", "2025-12-09", "2025-12-10", "2025-12-11", "2025-12-12", "2025-12-15", "2025-12-16", "2025-12-17", "2025-12-18", "2025-12-19", "2025-12-22", "2025-12-23", "2025-12-24", "2025-12-26", "2025-12-29", "2025-12-30", "2025-12-31", "2026-01-02", "2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-01-09", "2026-01-12", "2026-01-13", "2026-01-14", "2026-01-15", "2026-01-16", "2026-01-20", "2026-01-21", "2026-01-22", "2026-01-23", "2026-01-26", "2026-01-27", "2026-01-28", "2026-01-29", "2026-01-30", "2026-02-02", "2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11", "2026-06-12", "2026-06-15", "2026-06-16", "2026-06-17", "2026-06-18", "2026-06-22", "2026-06-23", "2026-06-24", "2026-06-25", "2026-06-26", "2026-06-29", "2026-06-30", "2026-07-01", "2026-07-02", "2026-07-06", "2026-07-07", "2026-07-08", "2026-07-09", "2026-07-10", "2026-07-13", "2026-07-14", "2026-07-15", "2026-07-16", "2026-07-17", "2026-07-20", "2026-07-21", "2026-07-22", "2026-07-23", "2026-07-24", "2026-07-27", "2026-07-28", "2026-07-29", "2026-07-30", "2026-07-31", "2026-08-03", "2026-08-04", "2026-08-05", "2026-08-06", "2026-08-07", "2026-08-10", "2026-08-11", "2026-08-12", "2026-08-13", "2026-08-14", "2026-08-17", "2026-08-18", "2026-08-19", "2026-08-20", "2026-08-21", "2026-08-24", "2026-08-25", "2026-08-26", "2026-08-27", "2026-08-28", "2026-08-31", "2026-09-01", "2026-09-02", "2026-09-03", "2026-09-04", "2026-09-08", "2026-09-09", "2026-09-10", "2026-09-11", "2026-09-14", "2026-09-15", "2026-09-16", "2026-09-17", "2026-09-18", "2026-09-21", "2026-09-22", "2026-09-23", "2026-09-24", "2026-09-25", "2026-09-28", "2026-09-29", "2026-09-30", "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06", "2026-10-07", "2026-10-08", "2026-10-09", "2026-10-12", "2026-10-13", "2026-10-14", "2026-10-15", "2026-10-16", "2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23", "2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-27"], "r": [0.685, -1.43, -0.396, 0.793, -0.262, 0.449, 1.458, 0.225, -0.225, 0.606, -0.962, 0.147, 0.386, -0.523, -0.4, -0.494, 0.941, 1.139, -0.246, 0.544, -0.446, 0.024, -0.583, -0.032, -0.195, 0.645, -1.309, -0.962, -0.044, -1.208, 1.214, 0.503, -1.35, 0.313, -0.947, 0.153, -1.095, -1.102, -0.373, 0.768, -0.078, 0.208, 1.127, 0.703, -0.195, -0.061, -1.043, -0.8, 0.293, 0.438, 1.475, -1.442, -0.624, 0.378, 1.846, -0.746, -1.162, -0.187, -0.75, -0.02, -0.998, 3.683, 0.134, 0.075, 1.182, 0.606, -0.89, -3.086, 2.429, 0.953, -2.698, 0.061, 0.093, -0.286, 1.979, -0.296, 0.742, 0.315, 0.422, -1.193, 1.542, -0.115, -0.146, -0.315, -0.684, 0.373, 0.335, 1.102, -0.36, -0.496, 0.552, 0.148, -1.105, 0.536, -0.042, -0.109, 0.568, -0.461, 0.055, -0.303, -1.338, 0.313, -0.11, 0.905, 1.913, -2.072, 0.041, 0.377, 0.395, -1.42, -0.844, -0.128, 0.349, 0.756, -0.9, 1.587, -1.52, 0.371, -0.539, -0.107, 0.165, -0.296, -0.945, 0.871, 0.568, 1.146, -0.613, 0.392, 0.901, -1.029, 0.565, 0.783, -0.905, -0.41, -1.908, -1.187, -0.643, 1.241, -2.424, -0.033, 1.578, -0.271, 0.385, 1.764, -1.775, 0.126, 0.554, -1.476, -0.291, 1.176, 0.471, 1.468, -0.142, 0.092, -0.816, -0.451, -0.225, 1.342, -0.326, 0.631, 0.233, 0.688, -0.358, 0.048, 0.308, 1.157, 0.288, 0.598, -1.232, 0.262, 1.084, -0.444, -0.546, 0.305, 0.149, 0.133, -0.453, 1.178, 1.351, 0.401, -1.073, 0.596, -0.972, -0.349, -0.174, -0.196, 0.709, -1.542, -1.329, -0.742, -1.03, 0.035, -0.509, 0.135, 0.88, 0.164, 1.372, 0.248, -0.396, -0.143, -0.756, -0.793, -0.362, -0.302, 0.226, -0.198, -1.788, 0.274, 0.397, 0.55, -3.079, -0.477, 1.512, 2.313, -0.322, 0.757, -2.046, -0.261, -0.863, -0.123, 0.387, -1.19, 0.653, 1.068, -0.919, 0.382, 1.468, -0.672, 0.461, -0.335, 0.648, 0.846, -0.413, 0.681, -1.265, 0.106, 2.004, -1.274, -0.392, -0.81, 4.022, -0.335, -1.813, 0.303, -0.332, -0.502, 0.346, -0.15, 0.961, 0.086, -0.275, -0.735, 0.161, 1.861, -0.501, -1.069, -1.227, -1.051, 0.465, -0.366, -0.445, 0.732, 1.24, -0.888, -2.107, -0.531, -0.19, -0.036, 0.551, -0.53, 0.514, -0.41, -0.462, 0.989, -0.793, 0.336, 1.603, -1.325, 2.645, -0.513, -0.16, 0.413, 0.655, -0.591, -0.079, -0.251, -0.177, 0.409, 0.46, 0.019, 0.359, 0.113, 0.634, -0.58, 0.921, 0.895, -0.668, -0.45, 0.547, 1.522, -0.469, -0.225, -0.488, 1.581, 0.145, -0.407, -0.918, 0.269, -0.995, 0.063, 0.854, -0.81, 0.916, -0.618, -0.287, -0.962, 2.047, -0.461, -1.641, 1.254, -0.721, -0.29, -0.92, 0.851, -0.94, 2.956, -0.413, 0.203, 0.505, -1.777, -0.704, -0.41, 0.849, -0.713, 0.818, 0.008, 0.961, 0.514, -0.041, 0.426, 0.023, 0.217, 0.666, -0.97, 0.143, -0.139, 1.158, -0.064, -0.172, -0.152, 0.322, -0.52, 0.046, -0.962, 0.719, 0.43, 0.68, -0.449, -0.596, -0.039, 0.715, 0.063, -0.031, 0.446, 0.721, -0.67, 0.191, -0.409, 0.538, -0.217, -0.12, -0.34, -0.283, -0.281, 0.309, 0.536, 0.072, -0.075, -0.024, 1.066, -0.239, 0.152, -0.213, 0.315, -0.281, 1.069, 0.121, -0.31, 0.025, -0.122, -0.367, -0.965, -0.215, -0.29, 0.091, -0.14, 0.543, 0.562, 0.944, -0.14, 0.282, -0.462, -0.036, -0.944, 0.653, 0.045, 0.057, -0.125, -0.054, 0.948, 0.537, 0.364, 0.041, 0.973, 0.095, 0.081, 0.217, 0.792, -0.395, -0.278, -0.321, 0.315, 0.122, 0.027, 0.126, -0.316, -0.148, -0.253, 0.097, -0.395, -0.153, -0.618, -0.116, -0.046, 0.394, 0.593, 0.004, 0.289, 0.338, 0.443, -0.151, -0.056, 0.035, 0.542, -0.134, 0.348, -0.119, 0.385, -0.225, 0.1, 1.836, -0.478, -0.884, -0.095, -0.216, -0.849, 0.01, 0.053, -0.335, -0.038, -0.094, -0.139, 0.411, -0.605, -0.335, -0.275, 0.73, 0.426, 0.637, 0.368, 0.585, 0.112, 0.392, -0.183, -0.407, -0.976, -0.569, -0.736, 0.853, -0.152, -0.482, -0.078, 0.519, -0.461, 1.169, 1.624, -0.541, -1.339, 0.624, 0.52, -0.54, 0.39, -0.282, 1.753, -1.606, 0.439, 0.274, 0.036, -0.28, 0.391, -0.357, -0.071, -0.177, -0.145, 0.362, 1.336, -0.473, 1.066, 0.256, 0.377, -0.347, 0.435, 0.267, 0.991, -0.232, -1.487, 1.146, 0.254, -0.629, 0.763, -0.043, 0.107, 0.235, -0.104, 0.291, -0.163, 0.012, 0.363, -0.193, 0.392, -0.354, 0.603, -0.301, 0.445, -0.758, -0.188, 0.388, 0.933, -0.146, -0.111, 0.522, 0.063, 0.034, 0.57, 0.334, -0.832, 1.274, -0.541, 0.656, 0.613, 0.004, 0.372, 0.706, -0.128, -0.924, 1.664, 0.737, -0.565, 0.204, -0.35, 0.595, 0.265, -0.32, -0.259, -0.248, -0.156, 1.154, -0.292, 0.039, 0.378, 0.639, -0.582, -0.116, 0.567, 0.325, -0.462, -0.197, 0.138, 0.541, 0.869, -1.131, 0.793, 0.422, -0.429, 0.994, 0.15, 0.385, -0.338, -0.366, -0.353, 0.387, 0.081, 0.471, 0.428, 0.398, -0.532, 0.135, -0.568, -0.306, 0.068, -0.286, 0.063, 0.106, -0.175, -0.744, 0.59, 0.467, -0.594, -0.457, -0.136, 0.465, 0.708, 0.778, -0.073, 0.248, 0.021, -0.373, 0.06, 0.359, -0.357, 0.1, 0.266, 0.186, -0.214, -0.377, 0.362, -0.546, -0.034, -0.211, 0.598, -0.56, 0.052, 0.531, 0.157, -0.878, 1.275, 0.367, -0.102, 0.599, 0.011, 0.145, 0.743, 0.541, -0.359, -0.253, 0.098, 0.082, 0.447, -0.067, 0.14, 0.351, 0.11, 0.526, -0.096, 0.258, 0.846, -0.148, 0.547, -0.098, 0.268, -1.026, -0.145, -0.488, 0.64, 0.636, -1.014, -0.691, 0.794, 0.309, -0.091, 1.216, -1.049, -0.711, -3.537, 0.651, -0.149, 1.028, 0.402, -0.247, 0.4, -0.07, 1.395, 0.371, -0.422, -0.182, -0.213, -0.542, 0.781, -0.568, -0.046, -0.046, 0.319, 0.342, -0.557, -0.353, -0.2, -0.919, 1.057, 0.295, 0.466, 0.233, 0.471, -0.006, -0.288, -0.289, 0.875, -0.075, 0.501, -0.197, 0.482, 0.41, 0.141, 0.295, 0.341, 0.14, -0.434, 0.263, 0.082, 0.154, 0.348, 0.045, 0.427, 0.267, -0.099, 0.556, 0.171, 0.453, -0.156, 0.17, -0.099, -0.224, 0.035, 0.706, 0.147, -0.382, -1.297, -0.244, 0.347, 0.685, -0.433, 2.496, -0.895, 0.28, 0.076, 0.327, -0.118, -0.274, 0.46, 0.0, -0.08, 0.804, 1.219, -0.086, 0.42, -0.457, -0.061, 0.363, 0.351, -0.27, 0.112, -0.54, -0.002, 0.092, 0.391, -0.234, 0.034, -0.215, -0.289, -1.595, 1.311, 0.491, -0.475, 0.858, 0.186, -0.874, -0.115, -0.067, 0.644, 1.379, -0.022, -0.828, 0.217, -0.372, 0.145, 0.424, 0.885, 0.244, 0.662, -0.11, 0.325, 0.635, -0.102, -1.06, 0.655, 0.097, 0.64, -0.243, 0.505, 0.358, -0.195, 0.49, -0.299, 1.133, 0.479, -0.306, 0.368, -0.794, 0.249, 0.391, 0.34, -1.429, 0.147, -0.265, -0.471, -0.723, 1.671, -0.071, -1.436, 0.003, -1.98, 0.808, -2.189, 0.215, -0.425, 0.098, 1.648, 0.131, -0.295, 0.233, -0.238, 0.372, 1.025, 0.249, -0.394, 0.595, -0.972, 0.214, 0.531, -0.707, -3.026, -4.058, -0.059, -0.51, 4.942, -3.021, 1.045, 0.264, 0.565, -1.416, 0.12, -1.518, 2.468, 0.443, 0.766, 0.246, -0.28, 0.302, 0.076, 0.151, 1.427, 0.011, -0.109, 0.344, 0.602, 0.434, 2.072, -0.489, -0.136, 0.59, 0.188, -0.23, -0.142, -1.103, 0.063, 0.022, 0.529, 0.453, -0.806, -0.108, -0.038, 0.518, -0.37, -0.629, 0.244, 0.154, 0.198, -0.465, -0.246, -0.403, 0.627, 0.056, -0.172, -0.329, 0.004, 0.37, -0.548, 0.534, 0.101, 0.035, -0.266, 0.209, 0.57, -0.427, 0.098, 0.485, 0.349, -0.305, 0.346, -0.077, -0.149, 0.497, 0.089, -0.21, -0.174, 0.348, -0.301, 0.09, 0.987, 0.439, 0.505, -0.429, -0.583, -0.117, -0.02, -0.371, -0.11, 0.208, 0.224, 0.149, 0.013, 0.486, -0.028, -0.23, -0.095, 0.098, 0.347, 1.06, -0.635, 0.026, 0.381, -0.038, -0.342, -0.139, 0.068, 0.66, 0.447, -0.915, 0.433, 0.265, 0.095, -0.052, -0.027, -0.885, 0.024, 0.349, 0.15, 0.274, -0.175, 0.281, 0.275, 0.617, -0.169, 0.31, 0.272, 0.131, 0.179, 0.566, 0.212, 0.586, -0.005, -0.928, 0.945, -0.095, -0.161, 0.116, -0.302, 1.186, -0.38, -0.197, 0.321, 0.403, -0.103, -0.033, -0.144, 0.408, 0.128, 0.5, -0.568, 0.804, -0.352, -0.249, 1.257, 0.272, 0.029, -0.95, -0.861, -0.471, -0.516, 0.451, -0.654, 0.502, 1.054, 0.359, 0.107, 0.121, -0.111, -0.1, 0.073, -0.349, 0.654, -0.317, 0.054, 0.576, -0.266, -1.014, 0.327, -0.02, -0.255, 0.683, 0.505, 0.714, -0.008, -0.175, 0.109, -0.53, -0.051, -0.347, 0.174, 1.065, 0.747, 0.017, 0.536, 0.719, 0.418, -0.338, -0.145, -0.013, 0.449, -2.404, 0.49, 1.407, -0.577, -0.341, 0.662, -0.716, 0.433, -1.289, 0.855, 0.656, 0.007, -0.668, 0.911, 0.028, -0.92, 0.077, -0.747, -0.167, -0.113, 0.61, 0.063, 0.98, -0.543, 0.208, 0.626, -0.491, 0.128, 0.281, -0.943, 1.355, -0.764, -0.252, 0.802, -0.693, -0.068, -0.707, -0.546, 1.773, 0.107, -1.554, -0.025, -2.179, 0.219, -0.986, 0.94, -1.325, 0.081, 0.67, 1.461, 0.625, 0.192, 0.124, -1.01, 1.72, 0.019, 0.217, -0.161, 0.868, 0.06, 0.266, 0.822, -0.498, -0.787, 1.102, -0.156, 0.291, -0.344, -0.297, -0.225, 0.141, 0.114, -0.29, 0.169, 1.114, -0.226, 0.528, -0.316, -0.111, 0.245, 0.635, -0.724, 0.478, -0.161, 0.789, 0.169, -0.074, 0.269, -0.219, -0.284, 0.386, -0.219, 0.296, -0.266, 0.672, -1.86, 0.806, -0.26, -1.298, 1.103, 0.203, 0.477, -0.17, -0.31, 0.538, 0.454, -0.291, -0.134, 0.14, -0.124, 0.295, 0.289, 0.058, -0.046, 0.564, -0.249, -0.267, 0.451, 0.463, -0.38, 0.102, -0.202, -0.046, -0.312, -0.127, 0.915, 0.181, -0.514, 0.325, 0.502, -0.153, -1.31, 0.949, 0.074, 0.679, 1.006, 0.03, 0.16, 0.663, 0.034, -0.199, 0.256, -0.018, -0.021, -0.604, -0.368, -0.175, -0.489, 0.532, 0.086, 0.339, 0.014, 0.182, -0.469, 0.04, -0.368, 0.377, 0.665, -0.283, -0.32, -0.202, -0.51, 0.409, -0.193, -0.032, 0.251, 0.885, -0.565, 0.917, 0.225, -0.327, -0.256, 0.358, -0.841, 0.142, -0.195, 0.553, 0.203, 0.438, -0.082, -0.345, -0.358, 0.65, 0.361, -0.095, -0.336, 0.435, -0.179, -0.064, -0.066, 0.235, -0.95, -0.391, 0.612, 1.072, 0.412, -0.345, -1.38, 0.318, -0.202, 1.626, -2.509, -0.114, 2.276, -1.183, 0.575, -0.16, 0.46, -0.551, -0.308, -0.676, -0.818, -2.058, 2.508, 0.199, -0.54, 0.938], "vh": [1.184, 1.184, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.329, 1.371, 1.371, 1.371, 1.371, 1.371, 1.371, 1.391, 1.391, 1.391, 1.391, 1.391, 1.391, 1.33, 1.33, 1.267, 1.267, 1.267, 1.267, 1.267, 1.267, 1.267, 1.267, 1.267, 1.267, 1.267, 1.33, 1.33, 1.33, 1.33, 1.33, 1.33, 1.33, 1.33, 1.33, 1.33, 1.33, 1.33, 1.33, 1.33, 1.33, 1.33, 1.391, 1.391, 1.391, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.436, 1.764, 1.764, 1.764, 1.764, 1.764, 1.764, 1.764, 1.764, 1.764, 1.764, 1.764, 1.802, 1.802, 1.802, 1.802, 1.802, 1.802, 1.802, 1.802, 1.802, 1.802, 1.802, 1.802, 1.802, 1.802, 1.802, 1.802, 1.802, 1.802, 1.992, 1.992, 1.992, 1.992, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.252, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.563, 2.268, 2.268, 2.268, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.09, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 2.077, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.932, 1.795, 1.795, 1.795, 1.795, 1.795, 1.795, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.711, 1.493, 1.493, 1.624, 1.624, 1.624, 1.624, 1.624, 1.624, 1.624, 1.624, 1.624, 1.624, 1.624, 1.624, 1.624, 1.624, 1.624, 1.624, 1.624, 1.624, 1.624, 1.624, 1.475, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.548, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.161, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.237, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.394, 1.394, 1.394, 1.394, 1.394, 1.394, 1.394, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.091, 1.091, 1.091, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.216, 1.364, 1.364, 1.364, 1.364, 1.364, 1.364, 1.364, 1.433, 1.433, 1.517, 1.517, 1.791, 1.791, 1.791, 1.791, 1.791, 1.791, 1.791, 1.791, 1.791, 1.791, 1.791, 1.791, 1.791, 1.791, 1.791, 1.791, 1.791, 1.791, 2.086, 2.616, 2.616, 2.616, 2.616, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 3.024, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.613, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.719, 2.294, 1.873, 1.873, 1.873, 1.873, 1.536, 1.536, 1.536, 1.536, 1.536, 1.536, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.442, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 1.71, 2.022, 2.022, 2.022, 2.022, 2.022, 2.022, 2.022, 2.022, 2.022, 2.022, 2.022, 2.12, 2.12, 2.12, 2.12], "vn": [1.227, 1.219, 1.236, 1.24, 1.242, 1.244, 1.244, 1.246, 1.244, 1.239, 1.238, 1.25, 1.25, 1.25, 1.248, 1.247, 1.252, 1.249, 1.253, 1.254, 1.254, 1.251, 1.251, 1.258, 1.259, 1.259, 1.258, 1.274, 1.285, 1.285, 1.297, 1.304, 1.294, 1.313, 1.313, 1.321, 1.311, 1.327, 1.342, 1.3, 1.299, 1.275, 1.273, 1.275, 1.276, 1.278, 1.274, 1.284, 1.291, 1.288, 1.287, 1.298, 1.319, 1.326, 1.325, 1.339, 1.34, 1.355, 1.357, 1.358, 1.358, 1.361, 1.444, 1.429, 1.424, 1.417, 1.418, 1.413, 1.492, 1.522, 1.519, 1.581, 1.581, 1.582, 1.57, 1.587, 1.589, 1.581, 1.579, 1.579, 1.593, 1.599, 1.601, 1.602, 1.604, 1.611, 1.608, 1.603, 1.606, 1.61, 1.614, 1.613, 1.608, 1.619, 1.62, 1.611, 1.608, 1.608, 1.609, 1.61, 1.61, 1.628, 1.627, 1.628, 1.625, 1.639, 1.675, 1.676, 1.674, 1.673, 1.677, 1.678, 1.676, 1.676, 1.674, 1.676, 1.68, 1.703, 1.702, 1.707, 1.708, 1.708, 1.711, 1.721, 1.722, 1.722, 1.726, 1.731, 1.73, 1.726, 1.738, 1.737, 1.737, 1.746, 1.75, 1.78, 1.794, 1.8, 1.796, 1.841, 1.841, 1.845, 1.848, 1.847, 1.857, 1.883, 1.883, 1.883, 1.901, 1.904, 1.902, 1.895, 1.902, 1.899, 1.899, 1.905, 1.903, 1.901, 1.904, 1.906, 1.906, 1.905, 1.906, 1.909, 1.908, 1.903, 1.906, 1.903, 1.903, 1.918, 1.918, 1.919, 1.92, 1.924, 1.923, 1.923, 1.924, 1.928, 1.93, 1.935, 1.933, 1.943, 1.943, 1.953, 1.954, 1.956, 1.953, 1.952, 1.972, 1.976, 1.983, 1.994, 1.993, 1.996, 1.995, 1.995, 1.992, 1.995, 1.995, 1.998, 2.0, 2.002, 2.007, 2.009, 2.012, 2.012, 2.011, 2.036, 2.027, 2.027, 2.026, 2.088, 2.089, 2.096, 2.114, 2.117, 2.117, 2.145, 2.146, 2.153, 2.152, 2.152, 2.163, 2.163, 2.165, 2.173, 2.172, 2.173, 2.179, 2.178, 2.179, 2.177, 2.177, 2.176, 2.175, 2.189, 2.189, 2.196, 2.21, 2.206, 2.213, 2.277, 2.279, 2.302, 2.302, 2.305, 2.302, 2.3, 2.301, 2.302, 2.292, 2.294, 2.284, 2.281, 2.291, 2.292, 2.303, 2.31, 2.32, 2.318, 2.321, 2.315, 2.316, 2.319, 2.323, 2.349, 2.35, 2.35, 2.348, 2.346, 2.35, 2.347, 2.349, 2.348, 2.349, 2.354, 2.354, 2.347, 2.352, 2.374, 2.366, 2.365, 2.365, 2.351, 2.355, 2.348, 2.349, 2.34, 2.33, 2.327, 2.327, 2.326, 2.326, 2.324, 2.328, 2.327, 2.327, 2.323, 2.319, 2.319, 2.325, 2.324, 2.309, 2.308, 2.314, 2.305, 2.302, 2.299, 2.297, 2.3, 2.3, 2.291, 2.247, 2.248, 2.253, 2.252, 2.261, 2.266, 2.21, 2.211, 2.213, 2.171, 2.173, 2.181, 2.18, 2.176, 2.207, 2.209, 2.209, 2.209, 2.22, 2.22, 2.222, 2.221, 2.225, 2.22, 2.221, 2.222, 2.22, 2.218, 2.214, 2.215, 2.215, 2.204, 2.213, 2.212, 2.212, 2.215, 2.212, 2.213, 2.213, 2.198, 2.202, 2.201, 2.209, 2.198, 2.168, 2.168, 2.171, 2.176, 2.161, 2.153, 2.152, 2.153, 2.153, 2.145, 2.143, 2.125, 2.128, 2.124, 2.124, 2.126, 2.126, 2.119, 2.12, 2.12, 2.117, 2.113, 2.114, 2.113, 2.105, 2.107, 2.107, 2.1, 2.097, 2.071, 2.061, 2.055, 2.054, 2.013, 2.013, 2.009, 2.017, 2.019, 2.011, 1.986, 1.987, 1.987, 1.969, 1.968, 1.966, 1.966, 1.963, 1.963, 1.972, 1.965, 1.961, 1.96, 1.956, 1.955, 1.956, 1.956, 1.956, 1.953, 1.954, 1.955, 1.952, 1.952, 1.953, 1.942, 1.944, 1.944, 1.94, 1.936, 1.937, 1.937, 1.939, 1.937, 1.935, 1.93, 1.934, 1.924, 1.929, 1.92, 1.918, 1.916, 1.915, 1.915, 1.894, 1.878, 1.871, 1.861, 1.861, 1.857, 1.857, 1.857, 1.857, 1.853, 1.853, 1.851, 1.85, 1.855, 1.851, 1.857, 1.856, 1.858, 1.865, 1.838, 1.839, 1.842, 1.843, 1.774, 1.771, 1.763, 1.746, 1.746, 1.748, 1.713, 1.71, 1.702, 1.7, 1.7, 1.685, 1.685, 1.684, 1.677, 1.689, 1.686, 1.687, 1.689, 1.687, 1.691, 1.691, 1.687, 1.691, 1.678, 1.688, 1.676, 1.677, 1.674, 1.666, 1.583, 1.58, 1.551, 1.565, 1.587, 1.582, 1.582, 1.581, 1.581, 1.581, 1.582, 1.575, 1.577, 1.562, 1.558, 1.551, 1.539, 1.529, 1.529, 1.526, 1.525, 1.524, 1.518, 1.51, 1.471, 1.489, 1.491, 1.49, 1.497, 1.492, 1.493, 1.49, 1.485, 1.484, 1.475, 1.476, 1.466, 1.446, 1.41, 1.405, 1.406, 1.407, 1.409, 1.403, 1.41, 1.41, 1.408, 1.41, 1.412, 1.413, 1.413, 1.413, 1.413, 1.407, 1.405, 1.413, 1.412, 1.413, 1.413, 1.403, 1.399, 1.397, 1.393, 1.383, 1.395, 1.404, 1.393, 1.399, 1.386, 1.389, 1.388, 1.378, 1.379, 1.374, 1.374, 1.363, 1.346, 1.344, 1.315, 1.308, 1.3, 1.303, 1.293, 1.291, 1.278, 1.227, 1.225, 1.225, 1.225, 1.191, 1.2, 1.197, 1.195, 1.19, 1.192, 1.191, 1.188, 1.191, 1.194, 1.198, 1.197, 1.198, 1.197, 1.183, 1.183, 1.187, 1.181, 1.187, 1.188, 1.187, 1.19, 1.184, 1.184, 1.172, 1.18, 1.181, 1.18, 1.182, 1.18, 1.181, 1.179, 1.18, 1.181, 1.182, 1.181, 1.173, 1.177, 1.173, 1.173, 1.174, 1.173, 1.169, 1.166, 1.166, 1.17, 1.169, 1.175, 1.175, 1.176, 1.172, 1.176, 1.176, 1.175, 1.175, 1.184, 1.187, 1.187, 1.185, 1.185, 1.184, 1.18, 1.168, 1.166, 1.166, 1.169, 1.167, 1.167, 1.167, 1.165, 1.163, 1.163, 1.159, 1.158, 1.145, 1.144, 1.146, 1.147, 1.146, 1.146, 1.143, 1.158, 1.16, 1.165, 1.162, 1.163, 1.178, 1.186, 1.186, 1.182, 1.18, 1.184, 1.2, 1.208, 1.328, 1.329, 1.327, 1.33, 1.327, 1.329, 1.325, 1.324, 1.326, 1.324, 1.328, 1.33, 1.332, 1.337, 1.338, 1.345, 1.346, 1.345, 1.344, 1.343, 1.349, 1.351, 1.353, 1.363, 1.367, 1.365, 1.365, 1.347, 1.343, 1.332, 1.334, 1.334, 1.326, 1.326, 1.326, 1.324, 1.324, 1.322, 1.321, 1.321, 1.314, 1.31, 1.312, 1.311, 1.311, 1.311, 1.311, 1.311, 1.311, 1.311, 1.31, 1.306, 1.293, 1.286, 1.279, 1.277, 1.277, 1.274, 1.273, 1.274, 1.269, 1.268, 1.276, 1.273, 1.25, 1.251, 1.255, 1.286, 1.298, 1.295, 1.28, 1.249, 1.251, 1.254, 1.254, 1.251, 1.253, 1.25, 1.255, 1.254, 1.252, 1.258, 1.251, 1.246, 1.242, 1.245, 1.245, 1.248, 1.248, 1.249, 1.245, 1.245, 1.219, 1.216, 1.219, 1.242, 1.248, 1.247, 1.252, 1.255, 1.253, 1.265, 1.265, 1.265, 1.266, 1.272, 1.273, 1.28, 1.28, 1.281, 1.281, 1.271, 1.271, 1.271, 1.269, 1.269, 1.267, 1.268, 1.269, 1.284, 1.284, 1.285, 1.274, 1.27, 1.264, 1.263, 1.265, 1.264, 1.268, 1.272, 1.27, 1.26, 1.246, 1.255, 1.249, 1.249, 1.245, 1.27, 1.27, 1.269, 1.272, 1.278, 1.29, 1.286, 1.308, 1.308, 1.349, 1.35, 1.392, 1.391, 1.394, 1.395, 1.403, 1.401, 1.404, 1.404, 1.404, 1.388, 1.39, 1.39, 1.39, 1.387, 1.399, 1.399, 1.396, 1.401, 1.479, 1.611, 1.612, 1.616, 1.749, 1.818, 1.816, 1.815, 1.81, 1.826, 1.826, 1.845, 1.869, 1.868, 1.867, 1.86, 1.862, 1.862, 1.857, 1.853, 1.857, 1.858, 1.859, 1.859, 1.857, 1.857, 1.872, 1.873, 1.874, 1.874, 1.871, 1.873, 1.874, 1.887, 1.886, 1.883, 1.883, 1.878, 1.885, 1.884, 1.885, 1.88, 1.883, 1.889, 1.889, 1.88, 1.876, 1.88, 1.881, 1.885, 1.884, 1.884, 1.886, 1.889, 1.886, 1.884, 1.888, 1.888, 1.888, 1.888, 1.89, 1.89, 1.89, 1.894, 1.893, 1.893, 1.892, 1.893, 1.893, 1.893, 1.894, 1.883, 1.882, 1.879, 1.881, 1.88, 1.872, 1.866, 1.867, 1.867, 1.865, 1.866, 1.859, 1.854, 1.764, 1.768, 1.767, 1.765, 1.765, 1.763, 1.764, 1.763, 1.758, 1.76, 1.758, 1.756, 1.754, 1.751, 1.757, 1.752, 1.751, 1.751, 1.754, 1.756, 1.751, 1.748, 1.746, 1.746, 1.743, 1.743, 1.744, 1.745, 1.746, 1.755, 1.753, 1.75, 1.749, 1.748, 1.75, 1.748, 1.748, 1.748, 1.75, 1.75, 1.75, 1.75, 1.746, 1.746, 1.745, 1.745, 1.746, 1.756, 1.758, 1.759, 1.76, 1.76, 1.762, 1.766, 1.768, 1.77, 1.768, 1.766, 1.767, 1.767, 1.769, 1.765, 1.748, 1.746, 1.751, 1.752, 1.751, 1.727, 1.721, 1.722, 1.722, 1.733, 1.74, 1.742, 1.747, 1.746, 1.751, 1.75, 1.749, 1.748, 1.748, 1.744, 1.745, 1.746, 1.746, 1.747, 1.747, 1.745, 1.745, 1.744, 1.747, 1.756, 1.756, 1.755, 1.754, 1.731, 1.726, 1.727, 1.723, 1.724, 1.724, 1.719, 1.719, 1.721, 1.721, 1.717, 1.717, 1.709, 1.709, 1.706, 1.706, 1.709, 1.709, 1.71, 1.71, 1.755, 1.755, 1.761, 1.766, 1.756, 1.756, 1.763, 1.763, 1.777, 1.778, 1.779, 1.777, 1.784, 1.783, 1.78, 1.79, 1.788, 1.795, 1.789, 1.79, 1.791, 1.791, 1.774, 1.779, 1.776, 1.773, 1.77, 1.76, 1.759, 1.75, 1.755, 1.729, 1.73, 1.69, 1.697, 1.695, 1.702, 1.697, 1.708, 1.706, 1.729, 1.728, 1.767, 1.765, 1.776, 1.774, 1.791, 1.781, 1.781, 1.788, 1.781, 1.711, 1.587, 1.598, 1.605, 1.463, 1.381, 1.379, 1.381, 1.381, 1.358, 1.36, 1.339, 1.313, 1.318, 1.318, 1.318, 1.319, 1.321, 1.323, 1.323, 1.314, 1.316, 1.315, 1.32, 1.322, 1.322, 1.3, 1.296, 1.295, 1.295, 1.303, 1.301, 1.301, 1.287, 1.287, 1.288, 1.287, 1.289, 1.282, 1.281, 1.282, 1.282, 1.281, 1.275, 1.312, 1.314, 1.317, 1.332, 1.335, 1.331, 1.33, 1.332, 1.333, 1.33, 1.329, 1.332, 1.328, 1.328, 1.329, 1.328, 1.326, 1.326, 1.327, 1.323, 1.325, 1.327, 1.327, 1.325, 1.328, 1.328, 1.328, 1.329, 1.331, 1.331, 1.332, 1.332, 1.334, 1.334, 1.331, 1.332, 1.352, 1.351, 1.345, 1.345, 1.348, 1.345, 1.343, 1.344, 1.345, 1.347, 1.346, 1.347, 1.347, 1.351, 1.353, 1.355, 1.36, 1.356, 1.349, 1.349, 1.349, 1.348, 1.35, 1.349, 1.352, 1.351, 1.352, 1.343, 1.346, 1.348, 1.353, 1.352, 1.353, 1.343, 1.342, 1.345, 1.351, 1.353, 1.351, 1.355, 1.357, 1.357, 1.365, 1.365, 1.367, 1.367, 1.367, 1.367, 1.368, 1.371, 1.373, 1.363, 1.359, 1.359, 1.361, 1.361, 1.36, 1.355, 1.352, 1.35, 1.363, 1.366, 1.366, 1.369, 1.368, 1.371, 1.392, 1.392, 1.388, 1.4, 1.455, 1.454, 1.476, 1.492, 1.492, 1.482, 1.472, 1.473, 1.471, 1.478, 1.48, 1.52, 1.549, 1.549, 1.554]}, "corr": [[1.0, 0.78, 0.06, 0.14, 0.44, 0.27], [0.78, 1.0, 0.12, 0.27, 0.36, 0.34], [0.06, 0.12, 1.0, 0.25, -0.04, 0.03], [0.14, 0.27, 0.25, 1.0, -0.11, 0.02], [0.44, 0.36, -0.04, -0.11, 1.0, 0.38], [0.27, 0.34, 0.03, 0.02, 0.38, 1.0]], "tk": ["SPY", "VGK", "CEZ", "KOMB", "AGG", "GLD"]}, R=D.res;
+const NAMES={SPY:'Americké akcie',VGK:'Evropské akcie',CEZ:'ČEZ',KOMB:'Komerční banka',AGG:'Americké dluhopisy',GLD:'Zlato'};
+const C1='#c9741f',C2='#1a9cab',GRAY='#6b6e76',RED='#ff5c7a';
+const v=k=>R.var_es[k];
+
+/* KPIs */
+const hist=v('hist_99_1d').VaR, norm=v('param_99_1d').VaR;
+$('#liveTag').textContent='DATA '+czDate(R.period[1]);
+onVisible($('#k1'),()=>{countCZ($('#k1'),hist,' Kč');countCZ($('#k2'),norm,' Kč');countCZ($('#k3'),v('hist_99_1d').ES,' Kč')});
+$('#k2s').textContent='o '+CZ((1-norm/hist)*100,0)+' % méně';
+$('#k4').textContent=pct(R.max_drawdown*100);$('#k4').className='gL';
+$('#k4s').textContent='roční výnos '+pct(R.annual_return*100)+' · volatilita '+pct(R.annual_volatility*100);
+
+/* value + drawdown (same x, two charts: one axis each) */
+const n=D.val.d.length, years=[];D.val.d.forEach((d,i)=>{if(i&&d.slice(0,4)!==D.val.d[i-1].slice(0,4))years.push(i)});
+const xlab=i=>D.val.d[i].slice(0,4);
+plot($('#fVal'),{n,series:[{v:D.val.v.map(x=>x/1e6),c:C1,area:Math.min(...D.val.v)/1e6*.98,dot:1}],yfmt:t=>CZ(t,2),xticks:[],label:'Hodnota portfolia',
+  hover:i=>`<b>${czDate(D.val.d[i])}</b><br><i style="background:${C1}"></i>${kc(D.val.v[i])}`});
+plot($('#fDd'),{n,series:[{v:D.val.dd,c:RED,area:0}],hi:0,yt:2,yfmt:t=>CZ(t,0)+' %',xticks:years,xlab,label:'Propad od maxima',
+  hover:i=>`<b>${czDate(D.val.d[i])}</b><br><i style="background:${RED}"></i>propad ${pct(D.val.dd[i])}`});
+
+/* weight vs risk share */
+const mx=Math.max(...D.tk.map(t=>Math.max(R.weights[t],R.component_var_99[t].share)));
+$('#fRisk').innerHTML=D.tk.map(t=>{const w=R.weights[t]*100,s=R.component_var_99[t].share*100;
+  return `<div class="hbar" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) 4.6em" data-t="${t}"><span class="nm">${NAMES[t]}</span>
+  <span style="display:grid;gap:3px"><span class="tr" style="height:9px"><i style="width:${w/mx/100*100}%;background:${GRAY}"></i></span><span class="tr" style="height:9px"><i style="width:${s/mx/100*100}%;background:${C1}"></i></span></span>
+  <span class="vl">${CZ(w,0)} %<br><b style="color:#fff;font-weight:500">${CZ(s,1)} %</b></span></div>`}).join('');
+$$('#fRisk [data-t]').forEach(r=>{const t=r.dataset.t,c=R.component_var_99[t];
+  r.onpointermove=e=>showTip(`<b>${NAMES[t]} (${t})</b><br><i style="background:${GRAY}"></i>váha ${CZ(R.weights[t]*100,0)} %<br><i style="background:${C1}"></i>podíl na VaR ${CZ(c.share*100,1)} % (${kc(c.czk)})<br>volatilita ${pct(R.asset_annual_vol[t]*100)}`,e);r.onpointerleave=hideTip});
+
+/* VaR / ES table */
+const rows=[['1 den, 95 %','95_1d'],['1 den, 99 %','99_1d'],['10 dní, 95 %','95_10d'],['10 dní, 99 %','99_10d']];
+$('#varRows').innerHTML=rows.map(([l,k])=>`<tr><td>${l}</td>${['hist','param','mc_norm','mc_t'].map(m=>`<td class="r">${CZ(v(m+'_'+k).VaR)} <span class="gN">/ ${CZ(v(m+'_'+k).ES)}</span></td>`).join('')}</tr>`).join('')
+  +`<tr><td colspan="5" class="gN" style="color:#8b8b90">VaR / Expected Shortfall v Kč. ES = průměrná ztráta ve dnech horších než VaR.</td></tr>`;
+
+/* findings */
+const cs=R.component_var_99.SPY.share, bh=R.backtest_99.var_hist, krs=R.stress_tests.find(s=>s.scenario.startsWith('Koruna'));
+$('#finds').innerHTML=[
+  [kc(hist),'gL','Tlusté chvosty jsou důležité',`Historický VaR 99 % je ${kc(hist)}, normální model dá jen ${kc(norm)}. Student-t Monte Carlo (ν = ${CZ(R.student_t_dof,2)}) rozdíl skoro dorovná a sedí s historickým Expected Shortfall.`],
+  [CZ(cs*100,0)+' %','gH','Riziko ≠ kapitál',`Americké akcie jsou ${CZ(R.weights.SPY*100,0)} % peněz, ale ${CZ(cs*100,0)} % rizika. Dluhopisy jsou ${CZ(R.weights.AGG*100,0)} % peněz a jen ${CZ(R.component_var_99.AGG.share*100,0)} % rizika.`],
+  [bh.exceptions+'×','gL','Historický VaR reaguje pomalu',`Za ${CZ(bh.days)} dní byl překročen ${bh.exceptions}×, čekat se dalo ${CZ(bh.expected,1)}× (Kupiecův test p = ${CZ(bh.kupiec_p,3)}). Normální model hůř: ${R.backtest_99.var_norm.exceptions}×.`],
+  [pct(krs.pnl_pct*100),'gC','Koruna je skryté riziko',`Samotné posílení koruny o 10 % stojí ${CZ(-krs.pnl_pct*100,0)} %, protože 80 % portfolia je v dolarových aktivech.`],
+].map(([b,c,h,p])=>`<article class="reveal"><div class="big ${c}" style="color:var(--ink)"><span class="${c}">${b}</span></div><h3>${h}</h3><p>${p}</p></article>`).join('');
+
+/* backtest */
+const B=D.bt, nb=B.d.length, exc=[];B.r.forEach((r,i)=>{if(r<-B.vh[i])exc.push(i)});
+const zone=z=>({green:'<span class="gR">zelená</span>',yellow:'<span class="gH">žlutá</span>',red:'<span class="gL">červená</span>'}[z]);
+$('#btK').innerHTML=[['Překročení',`${bh.exceptions}×`,'gL',`čekáno ${CZ(bh.expected,1)}×`],
+  ['Kupiecův test p',CZ(bh.kupiec_p,3),'gH','pod 0,05 = model zamítnut'],['Christoffersen p',CZ(bh.christoffersen_p,3),'gC','selhání se neshlukují'],
+  ['Basel · 250 dní',zone(bh.basel_zone_last250),'',`normální model: ${zone(R.backtest_99.var_norm.basel_zone_last250).replace(/<[^>]+>/g,'')}`]]
+  .map(([s,b,c,e])=>`<div class="panel"><small>${s}</small><strong class="${c}">${b}</strong><em>${e}</em></div>`).join('');
+const byears=[];B.d.forEach((d,i)=>{if(i&&d.slice(0,4)!==B.d[i-1].slice(0,4))byears.push(i)});
+plot($('#fBt'),{n:nb,series:[{v:B.r,c:GRAY,w:1},{v:B.vh.map(x=>-x),c:C1},{v:B.vn.map(x=>-x),c:C2,dash:1}],
+  dots:exc.map(i=>({i,v:B.r[i],c:RED,r:3.5})),yfmt:t=>CZ(t,0)+' %',xticks:byears,xlab:i=>B.d[i].slice(0,4),label:'Backtest VaR',
+  hover:i=>`<b>${czDate(B.d[i])}</b><br><i style="background:${GRAY}"></i>výnos ${pct(B.r[i],2)}<br><i style="background:${C1}"></i>−VaR historický ${pct(-B.vh[i],2)}<br><i style="background:${C2}"></i>−VaR normální ${pct(-B.vn[i],2)}${B.r[i]<-B.vh[i]?'<br><b style="color:'+RED+'">překročení</b>':''}`});
+
+/* stress tests */
+const SC={'2022 inflation':'Inflace a sazby 2022','April 2025':'Celní šok, duben 2025','Worst day':'Nejhorší den (4. 4. 2025)',
+  'Equity crash':'Krach akcií −30 %, koruna −5 %','Koruna strengthens':'Koruna posílí o 10 %','Rates':'Sazby +2 p. b.','Stagflation':'Stagflace'};
+const scn=s=>SC[Object.keys(SC).find(k=>s.startsWith(k))]||s;
+const worst=Math.max(...R.stress_tests.map(s=>-s.pnl_czk));
+$('#fStress').innerHTML=R.stress_tests.map(s=>`<span class="nm">${scn(s.scenario)} <span class="gN">${s.type==='historical'?'· hist.':'· hyp.'}</span></span>
+  <span class="tr"><i style="width:${-s.pnl_czk/worst*100}%;background:${RED}"></i></span><span class="vl">${kc(s.pnl_czk)} <span class="gN">${pct(s.pnl_pct*100)}</span></span>`).join('');
+
+/* Monte Carlo range */
+const q=R.mc_one_year_value_quantiles, lo=q['0.01']*.97, hi=q['0.95']*1.03, P=x=>(x-lo)/(hi-lo)*100;
+$('#fMc').innerHTML=`<div class="rail"></div><div class="band" style="left:${P(q['0.05'])}%;width:${P(q['0.95'])-P(q['0.05'])}%"></div>
+  <div class="start" style="left:${P(1e6)}%">start 1 mil.</div>`+[['0.05','5. percentil'],['0.5','medián'],['0.95','95. percentil']]
+  .map(([k,l])=>`<div class="tick" style="left:${P(q[k])}%"></div><div class="lbl" style="left:${clamp(P(q[k]),12,88)}%"><b>${CZ(q[k]/1e6,2)} mil.</b>${l}</div>`).join('');
+$('#mcK').innerHTML=`<div class="panel"><small>Pravděpodobnost ztráty</small><strong class="gL">${CZ(R.mc_one_year_prob_loss*100,0)} %</strong></div>
+  <div class="panel"><small>1. percentil</small><strong class="gH">${CZ(q['0.01']/1e6,2)} mil.</strong></div>`;
+
+/* correlation heatmap: diverging teal (−) / gray (0) / orange (+) */
+const cc=x=>x>=0?`color-mix(in oklab,${C1} ${Math.round(x*85)}%,#26272c)`:`color-mix(in oklab,${C2} ${Math.round(-x*85)}%,#26272c)`;
+$('#fCorr').style.gridTemplateColumns=`4.2em repeat(${D.tk.length},minmax(0,1fr))`;
+$('#fCorr').innerHTML='<div class="h"></div>'+D.tk.map(t=>`<div class="h">${t}</div>`).join('')+
+  D.corr.map((r,i)=>`<div class="h" style="justify-items:start">${D.tk[i]}</div>`+r.map((x,j)=>`<div style="background:${cc(x)};color:#fff" data-i="${i}" data-j="${j}">${CZ(x,2)}</div>`).join('')).join('');
+$$('#fCorr [data-i]').forEach(c=>{c.onpointermove=e=>showTip(`<b>${NAMES[D.tk[c.dataset.i]]} × ${NAMES[D.tk[c.dataset.j]]}</b><br>korelace ${CZ(D.corr[c.dataset.i][c.dataset.j],2)}`,e);c.onpointerleave=hideTip});
+
+/* agent terminal */
+agentRun($('#ag'),{box:{hello:'Vítej zpět!',meta:'Python 3 · numpy · scipy',path:'~/portfolio-risk-engine',
+    activity:[['dnes','backtest VaR 99 %'],['dnes','stress testy'],['včera','Monte Carlo 1 rok']],
+    newsTitle:'Výsledky',news:[`VaR 99 %: ${kc(hist)}`,`ES 99 %: ${kc(v('hist_99_1d').ES)}`]},
+  prompt:'python portfolio_risk.py && python -m pytest -q',
+  steps:[{t:'Načítám ceny 6 aktiv a kurz USD/CZK',bar:[R.observations+' dní',R.period.map(czDate).join(' – ')]},
+    {t:`VaR 99 % historický: <u>${kc(hist)}</u>`,sub:`normální model jen ${kc(norm)}`},
+    {t:`Backtest: ${bh.exceptions} překročení z ${CZ(bh.days)} dní`,sub:`Kupiec p = ${CZ(bh.kupiec_p,3)}`},
+    {t:'Testy: 5 passed',sub:'grafy a results.json v outputs/'}]});
+$('#cpy').onclick=()=>copyText($('#cpy'),$('#cvLine').textContent);
+wakeRobots();setupReveal();
+</script>
+</body></html>

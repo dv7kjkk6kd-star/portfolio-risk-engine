@@ -36,6 +36,10 @@ https://dv7kjkk6kd-star.github.io/portfolio-risk-engine/)
 
 - `portfolio_risk.py` – celý model. `python portfolio_risk.py` (data z `data/ceny.csv`),
   `--source yahoo` stáhne čerstvá data přes yfinance.
+- Web (GitHub Pages, bez Jekyllu): `python site/build.py` sestaví `index.html`,
+  `nemovitosti/index.html` a `skilly/index.html` ze `site/*.src.html` a z obou `results.json`.
+  Styl a robot jsou převzaté z projektu fin-agent (`site/common.css`, `site/common.js`).
+  Po změně modelu nebo kalkulačky web znovu sestav.
 - `test_portfolio_risk.py` – testy proti učebnicovým příkladům (`python -m pytest -q`).
 - `outputs/` – grafy a `results.json`. README je v češtině (uživatel si to přál) a jeho čísla
   odpovídají `results.json`; po změně modelu README aktualizuj podle nových výsledků.

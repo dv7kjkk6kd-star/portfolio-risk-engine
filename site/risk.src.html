@@ -1,0 +1,202 @@
+<!DOCTYPE html><html lang="cs"><head><!--@HEAD:Model rizika portfolia – VaR, ES a stress testy@-->
+.stress .hbar{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto}
+.mc{position:relative;height:74px;margin:18px 6px 6px}
+.mc .rail{position:absolute;left:0;right:0;top:30px;height:2px;background:#2a2b30}
+.mc .band{position:absolute;top:22px;height:18px;border-radius:4px;background:color-mix(in oklab,#c9741f 55%,#121317)}
+.mc .tick{position:absolute;top:14px;width:2px;height:34px;background:#ececec;transform:translateX(-1px)}
+.mc .lbl{position:absolute;top:52px;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;color:#cfd0d4;text-align:center}
+.mc .lbl b{display:block;color:#fff;font-weight:500}
+.mc .start{position:absolute;top:0;transform:translateX(-50%);font-size:11px;color:#8b8b90;white-space:nowrap}
+.mc .start::after{content:"";position:absolute;left:50%;top:16px;width:1px;height:34px;background:#8b8b90;opacity:.6}
+</style></head><body>
+<!--@TOPBAR@-->
+<main>
+<section class="band" style="padding-bottom:20px">
+  <div class="wrap">
+    <p class="caption">Kolik může portfolio za milion korun <span class="hl">ztratit</span> <span class="k">za jeden špatný den?</span></p>
+    <div class="win reveal in"><div class="win-bar"><i></i><i></i><i></i><span class="t">riskdesk — quant@desk — portfolio 1 000 000 Kč</span></div>
+      <div class="cs">
+        <div class="cs-h"><b>RISKDESK</b><span>PORTFOLIO RISK ENGINE</span><em class="live" id="liveTag">DATA</em><em class="q">6 aktiv · v Kč</em></div>
+        <div class="kpis">
+          <div class="panel"><small>VaR 99 % · 1 den</small><strong id="k1" class="gL">–</strong><em>historická simulace</em></div>
+          <div class="panel"><small>Normální model</small><strong id="k2" class="gC">–</strong><em id="k2s">podcenění</em></div>
+          <div class="panel"><small>Expected Shortfall 99 %</small><strong id="k3" class="gH">–</strong><em>průměr nejhoršího 1 %</em></div>
+          <div class="panel"><small>Největší propad</small><strong id="k4">–</strong><em id="k4s">roční výnos</em></div>
+        </div>
+        <div class="cs-grid">
+          <div class="panel"><div class="ptl">Hodnota portfolia<span class="lg"><span><i class="ln" style="background:#c9741f"></i>Hodnota (mil. Kč)</span></span></div>
+            <div class="fig" id="fVal" style="min-height:190px"></div>
+            <div class="ptl" style="margin-top:8px">Propad od maxima<span class="lg"><span><i style="background:#ff5c7a"></i>Propad (%)</span></span></div>
+            <div class="fig sm" id="fDd"></div></div>
+          <div class="panel"><div class="ptl">Váha vs. podíl na riziku<span class="lg"><span><i style="background:#6b6e76"></i>Váha</span><span><i style="background:#c9741f"></i>Riziko</span></span></div>
+            <div id="fRisk" style="display:grid;gap:12px;margin-top:10px"></div></div>
+        </div>
+        <div class="panel scroll" style="margin-top:10px;padding:4px 6px">
+          <table><thead><tr><th>Horizont</th><th class="r">Historická</th><th class="r">Normální</th><th class="r">MC normální</th><th class="r">MC Student-t</th></tr></thead><tbody id="varRows"></tbody></table>
+        </div>
+      </div>
+    </div>
+    <div class="ptitle" style="--c:#c9741f"><h1><span>2.</span> Model rizika portfolia</h1><div class="sub">VaR · ES · backtest · stress testy</div><div class="bar"></div></div>
+    <p class="lead">Šest aktiv za 1 000 000 Kč: americké a evropské akcie, ČEZ, Komerční banka, dluhopisy a zlato, všechno přepočtené na koruny. Model čtyřmi metodami měří, kolik se dá ztratit, zpětně ověřuje, jestli by odhady obstály, a přehrává krize. Najeď myší na grafy.</p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="h-f" style="padding-top:10px">
+  <div class="wrap">
+    <div class="sec-h"><h2 id="h-f">Co model ukázal</h2><p>Čísla z dat 1. 12. 2020 – 27. 11. 2026, denní ceny z Yahoo Finance.</p></div>
+    <div class="find" id="finds"></div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="h-bt" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-h"><h2 id="h-bt">Backtest: obstál by odhad?</h2><p>Každý den model z posledních 250 dní odhadl VaR 99 % na zítřek. Červená tečka = den, kdy byla ztráta větší, než model připouštěl.</p></div>
+    <div class="win reveal"><div class="win-bar"><i></i><i></i><i></i><span class="t">backtest — klouzavý VaR 99 %, okno 250 dní</span></div>
+      <div class="cs">
+        <div class="kpis" id="btK"></div>
+        <div class="panel" style="margin-top:10px"><div class="ptl">Denní výnos vs. hranice VaR (%)<span class="lg"><span><i class="ln" style="background:#6b6e76"></i>Denní výnos</span><span><i class="ln" style="background:#c9741f"></i>−VaR historický</span><span><i class="ln" style="background:#1a9cab"></i>−VaR normální</span><span><i style="background:#ff5c7a;border-radius:50%"></i>Překročení</span></span></div>
+          <div class="fig lg" id="fBt"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="h-st" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-h"><h2 id="h-st">Stress testy a rok dopředu</h2><p>Krize přehrané na dnešních vahách a 20 000 simulací příštího roku se Studentovým t-rozdělením.</p></div>
+    <div class="cs win reveal" style="border-radius:14px">
+      <div class="cs-grid">
+        <div class="panel stress"><div class="ptl">Zisk / ztráta ve scénáři</div><div id="fStress" class="hbar" style="margin-top:8px"></div>
+          <p class="gN" style="margin:12px 0 0;font-size:12px">Hypotetické šoky jsou předpoklady v <code style="background:none;border:0;color:#cfd0d4">portfolio_risk.py</code>, ne předpovědi.</p></div>
+        <div class="panel"><div class="ptl">Hodnota za 1 rok · Monte Carlo</div>
+          <div class="mc" id="fMc"></div>
+          <div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px" id="mcK"></div>
+          <div class="ptl" style="margin-top:16px">Korelace denních výnosů (v Kč)</div><div class="heat" id="fCorr"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="h-m" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-h"><h2 id="h-m">Jak to počítá</h2><p>Celý model je jeden soubor v Pythonu s testy proti učebnicovým příkladům.</p></div>
+    <div class="meth">
+      <div><b>Historická simulace</b><p>Skutečné denní zisky a ztráty seřazené od nejhorší; VaR 99 % je hranice nejhoršího 1 % dní.</p></div>
+      <div><b>Parametrický model</b><p>Předpokládá normální rozdělení výnosů s odhadnutými průměry a kovariancemi. Rychlý, ale podceňuje chvosty.</p></div>
+      <div><b>Monte Carlo</b><p>100 000 scénářů přes Choleského rozklad, v normální variantě i se Studentovým t-rozdělením pro tlusté chvosty.</p></div>
+      <div><b>Rozklad rizika</b><p>Eulerova alokace: příspěvky jednotlivých pozic dávají v součtu přesně celkový VaR.</p></div>
+      <div><b>Backtest</b><p>Kupiecův test počtu selhání, Christoffersenův test, jestli se selhání shlukují, a basilejský semafor.</p></div>
+      <div><b>Stress testy</b><p>Inflace 2022, celní šok 2025, nejhorší den a hypotetické šoky akcií, koruny a sazeb.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="h-ag" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-h"><h2 id="h-ag">Spusť to sám</h2><p>Stáhni repozitář, nainstaluj závislosti a model přepočítá všechno včetně grafů.</p></div>
+    <div class="agent">
+      <div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="t">riskdesk — student@mbp: ~/portfolio-risk-engine</span></div><div class="term" id="ag"></div></div>
+      <div class="pcard"><header><span>DO CV</span><span>portfolio-risk-engine</span></header><div class="body">
+        <h3>Řádek do životopisu</h3><div class="tag">PYTHON · RIZIKO · STATISTIKA</div>
+        <p id="cvLine">Vytvořil jsem v Pythonu model rizika portfolia za 1 mil. Kč: VaR a Expected Shortfall čtyřmi metodami (historická simulace, parametrická, Monte Carlo s normálním i Studentovým t-rozdělením), rozklad rizika podle pozic, zpětné testování (Kupiecův a Christoffersenův test) a stress testy. Ukázal jsem, že normální model podceňuje 99% VaR o 20 %.</p>
+        <button class="btn" type="button" id="cpy">Zkopírovat</button>
+        <p class="note" style="margin:12px 0 0;text-align:left">Vzdělávací projekt, ne investiční doporučení.</p></div></div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="foot">Zdrojový kód: <a href="https://github.com/dv7kjkk6kd-star/portfolio-risk-engine">github.com/dv7kjkk6kd-star/portfolio-risk-engine</a> · výpočty, ne investiční doporučení</footer>
+<script>
+/*@JS@*/
+const D=/*@DATA@*/, R=D.res;
+const NAMES={SPY:'Americké akcie',VGK:'Evropské akcie',CEZ:'ČEZ',KOMB:'Komerční banka',AGG:'Americké dluhopisy',GLD:'Zlato'};
+const C1='#c9741f',C2='#1a9cab',GRAY='#6b6e76',RED='#ff5c7a';
+const v=k=>R.var_es[k];
+
+/* KPIs */
+const hist=v('hist_99_1d').VaR, norm=v('param_99_1d').VaR;
+$('#liveTag').textContent='DATA '+czDate(R.period[1]);
+onVisible($('#k1'),()=>{countCZ($('#k1'),hist,' Kč');countCZ($('#k2'),norm,' Kč');countCZ($('#k3'),v('hist_99_1d').ES,' Kč')});
+$('#k2s').textContent='o '+CZ((1-norm/hist)*100,0)+' % méně';
+$('#k4').textContent=pct(R.max_drawdown*100);$('#k4').className='gL';
+$('#k4s').textContent='roční výnos '+pct(R.annual_return*100)+' · volatilita '+pct(R.annual_volatility*100);
+
+/* value + drawdown (same x, two charts: one axis each) */
+const n=D.val.d.length, years=[];D.val.d.forEach((d,i)=>{if(i&&d.slice(0,4)!==D.val.d[i-1].slice(0,4))years.push(i)});
+const xlab=i=>D.val.d[i].slice(0,4);
+plot($('#fVal'),{n,series:[{v:D.val.v.map(x=>x/1e6),c:C1,area:Math.min(...D.val.v)/1e6*.98,dot:1}],yfmt:t=>CZ(t,2),xticks:[],label:'Hodnota portfolia',
+  hover:i=>`<b>${czDate(D.val.d[i])}</b><br><i style="background:${C1}"></i>${kc(D.val.v[i])}`});
+plot($('#fDd'),{n,series:[{v:D.val.dd,c:RED,area:0}],hi:0,yt:2,yfmt:t=>CZ(t,0)+' %',xticks:years,xlab,label:'Propad od maxima',
+  hover:i=>`<b>${czDate(D.val.d[i])}</b><br><i style="background:${RED}"></i>propad ${pct(D.val.dd[i])}`});
+
+/* weight vs risk share */
+const mx=Math.max(...D.tk.map(t=>Math.max(R.weights[t],R.component_var_99[t].share)));
+$('#fRisk').innerHTML=D.tk.map(t=>{const w=R.weights[t]*100,s=R.component_var_99[t].share*100;
+  return `<div class="hbar" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) 4.6em" data-t="${t}"><span class="nm">${NAMES[t]}</span>
+  <span style="display:grid;gap:3px"><span class="tr" style="height:9px"><i style="width:${w/mx/100*100}%;background:${GRAY}"></i></span><span class="tr" style="height:9px"><i style="width:${s/mx/100*100}%;background:${C1}"></i></span></span>
+  <span class="vl">${CZ(w,0)} %<br><b style="color:#fff;font-weight:500">${CZ(s,1)} %</b></span></div>`}).join('');
+$$('#fRisk [data-t]').forEach(r=>{const t=r.dataset.t,c=R.component_var_99[t];
+  r.onpointermove=e=>showTip(`<b>${NAMES[t]} (${t})</b><br><i style="background:${GRAY}"></i>váha ${CZ(R.weights[t]*100,0)} %<br><i style="background:${C1}"></i>podíl na VaR ${CZ(c.share*100,1)} % (${kc(c.czk)})<br>volatilita ${pct(R.asset_annual_vol[t]*100)}`,e);r.onpointerleave=hideTip});
+
+/* VaR / ES table */
+const rows=[['1 den, 95 %','95_1d'],['1 den, 99 %','99_1d'],['10 dní, 95 %','95_10d'],['10 dní, 99 %','99_10d']];
+$('#varRows').innerHTML=rows.map(([l,k])=>`<tr><td>${l}</td>${['hist','param','mc_norm','mc_t'].map(m=>`<td class="r">${CZ(v(m+'_'+k).VaR)} <span class="gN">/ ${CZ(v(m+'_'+k).ES)}</span></td>`).join('')}</tr>`).join('')
+  +`<tr><td colspan="5" class="gN" style="color:#8b8b90">VaR / Expected Shortfall v Kč. ES = průměrná ztráta ve dnech horších než VaR.</td></tr>`;
+
+/* findings */
+const cs=R.component_var_99.SPY.share, bh=R.backtest_99.var_hist, krs=R.stress_tests.find(s=>s.scenario.startsWith('Koruna'));
+$('#finds').innerHTML=[
+  [kc(hist),'gL','Tlusté chvosty jsou důležité',`Historický VaR 99 % je ${kc(hist)}, normální model dá jen ${kc(norm)}. Student-t Monte Carlo (ν = ${CZ(R.student_t_dof,2)}) rozdíl skoro dorovná a sedí s historickým Expected Shortfall.`],
+  [CZ(cs*100,0)+' %','gH','Riziko ≠ kapitál',`Americké akcie jsou ${CZ(R.weights.SPY*100,0)} % peněz, ale ${CZ(cs*100,0)} % rizika. Dluhopisy jsou ${CZ(R.weights.AGG*100,0)} % peněz a jen ${CZ(R.component_var_99.AGG.share*100,0)} % rizika.`],
+  [bh.exceptions+'×','gL','Historický VaR reaguje pomalu',`Za ${CZ(bh.days)} dní byl překročen ${bh.exceptions}×, čekat se dalo ${CZ(bh.expected,1)}× (Kupiecův test p = ${CZ(bh.kupiec_p,3)}). Normální model hůř: ${R.backtest_99.var_norm.exceptions}×.`],
+  [pct(krs.pnl_pct*100),'gC','Koruna je skryté riziko',`Samotné posílení koruny o 10 % stojí ${CZ(-krs.pnl_pct*100,0)} %, protože 80 % portfolia je v dolarových aktivech.`],
+].map(([b,c,h,p])=>`<article class="reveal"><div class="big ${c}" style="color:var(--ink)"><span class="${c}">${b}</span></div><h3>${h}</h3><p>${p}</p></article>`).join('');
+
+/* backtest */
+const B=D.bt, nb=B.d.length, exc=[];B.r.forEach((r,i)=>{if(r<-B.vh[i])exc.push(i)});
+const zone=z=>({green:'<span class="gR">zelená</span>',yellow:'<span class="gH">žlutá</span>',red:'<span class="gL">červená</span>'}[z]);
+$('#btK').innerHTML=[['Překročení',`${bh.exceptions}×`,'gL',`čekáno ${CZ(bh.expected,1)}×`],
+  ['Kupiecův test p',CZ(bh.kupiec_p,3),'gH','pod 0,05 = model zamítnut'],['Christoffersen p',CZ(bh.christoffersen_p,3),'gC','selhání se neshlukují'],
+  ['Basel · 250 dní',zone(bh.basel_zone_last250),'',`normální model: ${zone(R.backtest_99.var_norm.basel_zone_last250).replace(/<[^>]+>/g,'')}`]]
+  .map(([s,b,c,e])=>`<div class="panel"><small>${s}</small><strong class="${c}">${b}</strong><em>${e}</em></div>`).join('');
+const byears=[];B.d.forEach((d,i)=>{if(i&&d.slice(0,4)!==B.d[i-1].slice(0,4))byears.push(i)});
+plot($('#fBt'),{n:nb,series:[{v:B.r,c:GRAY,w:1},{v:B.vh.map(x=>-x),c:C1},{v:B.vn.map(x=>-x),c:C2,dash:1}],
+  dots:exc.map(i=>({i,v:B.r[i],c:RED,r:3.5})),yfmt:t=>CZ(t,0)+' %',xticks:byears,xlab:i=>B.d[i].slice(0,4),label:'Backtest VaR',
+  hover:i=>`<b>${czDate(B.d[i])}</b><br><i style="background:${GRAY}"></i>výnos ${pct(B.r[i],2)}<br><i style="background:${C1}"></i>−VaR historický ${pct(-B.vh[i],2)}<br><i style="background:${C2}"></i>−VaR normální ${pct(-B.vn[i],2)}${B.r[i]<-B.vh[i]?'<br><b style="color:'+RED+'">překročení</b>':''}`});
+
+/* stress tests */
+const SC={'2022 inflation':'Inflace a sazby 2022','April 2025':'Celní šok, duben 2025','Worst day':'Nejhorší den (4. 4. 2025)',
+  'Equity crash':'Krach akcií −30 %, koruna −5 %','Koruna strengthens':'Koruna posílí o 10 %','Rates':'Sazby +2 p. b.','Stagflation':'Stagflace'};
+const scn=s=>SC[Object.keys(SC).find(k=>s.startsWith(k))]||s;
+const worst=Math.max(...R.stress_tests.map(s=>-s.pnl_czk));
+$('#fStress').innerHTML=R.stress_tests.map(s=>`<span class="nm">${scn(s.scenario)} <span class="gN">${s.type==='historical'?'· hist.':'· hyp.'}</span></span>
+  <span class="tr"><i style="width:${-s.pnl_czk/worst*100}%;background:${RED}"></i></span><span class="vl">${kc(s.pnl_czk)} <span class="gN">${pct(s.pnl_pct*100)}</span></span>`).join('');
+
+/* Monte Carlo range */
+const q=R.mc_one_year_value_quantiles, lo=q['0.01']*.97, hi=q['0.95']*1.03, P=x=>(x-lo)/(hi-lo)*100;
+$('#fMc').innerHTML=`<div class="rail"></div><div class="band" style="left:${P(q['0.05'])}%;width:${P(q['0.95'])-P(q['0.05'])}%"></div>
+  <div class="start" style="left:${P(1e6)}%">start 1 mil.</div>`+[['0.05','5. percentil'],['0.5','medián'],['0.95','95. percentil']]
+  .map(([k,l])=>`<div class="tick" style="left:${P(q[k])}%"></div><div class="lbl" style="left:${clamp(P(q[k]),12,88)}%"><b>${CZ(q[k]/1e6,2)} mil.</b>${l}</div>`).join('');
+$('#mcK').innerHTML=`<div class="panel"><small>Pravděpodobnost ztráty</small><strong class="gL">${CZ(R.mc_one_year_prob_loss*100,0)} %</strong></div>
+  <div class="panel"><small>1. percentil</small><strong class="gH">${CZ(q['0.01']/1e6,2)} mil.</strong></div>`;
+
+/* correlation heatmap: diverging teal (−) / gray (0) / orange (+) */
+const cc=x=>x>=0?`color-mix(in oklab,${C1} ${Math.round(x*85)}%,#26272c)`:`color-mix(in oklab,${C2} ${Math.round(-x*85)}%,#26272c)`;
+$('#fCorr').style.gridTemplateColumns=`4.2em repeat(${D.tk.length},minmax(0,1fr))`;
+$('#fCorr').innerHTML='<div class="h"></div>'+D.tk.map(t=>`<div class="h">${t}</div>`).join('')+
+  D.corr.map((r,i)=>`<div class="h" style="justify-items:start">${D.tk[i]}</div>`+r.map((x,j)=>`<div style="background:${cc(x)};color:#fff" data-i="${i}" data-j="${j}">${CZ(x,2)}</div>`).join('')).join('');
+$$('#fCorr [data-i]').forEach(c=>{c.onpointermove=e=>showTip(`<b>${NAMES[D.tk[c.dataset.i]]} × ${NAMES[D.tk[c.dataset.j]]}</b><br>korelace ${CZ(D.corr[c.dataset.i][c.dataset.j],2)}`,e);c.onpointerleave=hideTip});
+
+/* agent terminal */
+agentRun($('#ag'),{box:{hello:'Vítej zpět!',meta:'Python 3 · numpy · scipy',path:'~/portfolio-risk-engine',
+    activity:[['dnes','backtest VaR 99 %'],['dnes','stress testy'],['včera','Monte Carlo 1 rok']],
+    newsTitle:'Výsledky',news:[`VaR 99 %: ${kc(hist)}`,`ES 99 %: ${kc(v('hist_99_1d').ES)}`]},
+  prompt:'python portfolio_risk.py && python -m pytest -q',
+  steps:[{t:'Načítám ceny 6 aktiv a kurz USD/CZK',bar:[R.observations+' dní',R.period.map(czDate).join(' – ')]},
+    {t:`VaR 99 % historický: <u>${kc(hist)}</u>`,sub:`normální model jen ${kc(norm)}`},
+    {t:`Backtest: ${bh.exceptions} překročení z ${CZ(bh.days)} dní`,sub:`Kupiec p = ${CZ(bh.kupiec_p,3)}`},
+    {t:'Testy: 5 passed',sub:'grafy a results.json v outputs/'}]});
+$('#cpy').onclick=()=>copyText($('#cpy'),$('#cvLine').textContent);
+wakeRobots();setupReveal();
+</script>
+</body></html>

@@ -1,4 +1,0 @@
-title: Finance projekty
-description: Finanční skilly pro Clauda, model rizika portfolia v korunách a kalkulačka investičního bytu.
-# project notes stay in the repository but get no page of their own
-exclude: [CLAUDE.md, NEMOVITOSTI.md, data, requirements.txt, "*.py", .venv, .pytest_cache]

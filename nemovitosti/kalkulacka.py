@@ -413,7 +413,8 @@ def main(path: Path):
         "exit": {"value": r0(res["value"][-1]), "loan_left": r0(res["balance"][-1]),
                  "cash_after_sale": r0(res["exit_cash"])},
         "etf": {name: {"annual_return": r4(e["annual_return"]), "final_wealth": r0(e["final"]),
-                       "irr": r4(e["irr"]), "tax_paid": r0(e["tax_paid"])}
+                       "irr": r4(e["irr"]), "tax_paid": r0(e["tax_paid"]),
+                       "value_path": [r0(x) for x in e["value_path"]]}
                 for name, e in [("historical_sp500_czk", etf), ("conservative", etf_alt)]},
         "flat_final_wealth": r0(res["cf"][-1] + res["exit_cash"]),
         "stress_tests": {k: {"irr": r4(v["irr"]), "npv": r0(v["npv"]),

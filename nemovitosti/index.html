@@ -1,0 +1,512 @@
+<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kalkulačka investičního bytu</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>/* VOICE: a finance student's portfolio of three AI projects, told like the reel: calm white stage, dark terminals, crisp reports
+   IDEA: each page behaves like a desk of app windows (terminal, Excel, PDF) that an AI agent just produced
+   PICTURE: real working windows: live charts, a rebalance terminal with BUY/SELL, a forensic ledger under a magnifier
+   COLOUR and TYPE: off-white stage, near-black terminals, Excel green, crimson flags, highlighter yellow; Plus Jakarta Sans + JetBrains Mono
+   LAYOUT: caption line, window, numbered title with underline, then the tools, then the agent run and its prompt */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f3f1,#0d0e10);--ink:light-dark(#151515,#ececec);--muted:light-dark(#8b8b88,#8e9197);
+  --soft:light-dark(#b9b9b5,#5b5e64);--line:light-dark(#e2e2de,#24262b);--card:light-dark(#ffffff,#16171a);
+  --hl:#ffe45c;--hlb:#c9a800;--green:#1d7a3b;--green2:#2e9d52;--red:#c8102e;--orange:#d9822b;
+  --term:#1c1c1e;--term2:#252527;--termline:#5a4636;--amber:#f5a524;--cyan:#57f0ff;
+  --sans:'Plus Jakarta Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:240px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.mono{font-family:var(--mono)}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:10px max(5vw,16px);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:600 15px var(--mono);margin-right:auto;min-height:44px}
+.brand svg{width:30px;height:auto}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a{text-decoration:none;font-size:14px;font-weight:600;padding:10px 12px;border-radius:10px;color:var(--muted);white-space:nowrap}
+.nav a:hover{color:var(--ink);background:var(--line)}
+.nav a[aria-current=page]{color:var(--ink);background:var(--card);box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line)}
+.nav b{font-weight:800;margin-right:4px}
+
+/* reel-style caption line */
+.caption{text-align:center;font-weight:600;font-size:clamp(26px,4.4vw,44px);line-height:1.15;color:var(--soft);
+  letter-spacing:-.01em;margin:0 auto 28px;max-width:900px;text-wrap:balance}
+.caption .k{color:var(--ink)}
+.hl{position:relative;display:inline-block;color:#151515;background:#fff3a6;padding:0 .18em;border:2px solid var(--hlb);border-radius:3px;line-height:1.1}
+.hl::before,.hl::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:var(--hl);border:2px solid var(--hlb)}
+.hl::before{left:-6px;top:-6px}.hl::after{right:-6px;bottom:-6px}
+
+/* project title under a window, like the reel */
+.ptitle{text-align:center;margin:30px 0 8px}
+.ptitle h1{margin:0;font-size:clamp(34px,5.4vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
+.ptitle h1 span{color:var(--c)}
+.ptitle .sub{font:500 14px var(--mono);letter-spacing:.28em;text-transform:uppercase;color:var(--muted);margin-top:10px}
+.ptitle .bar{width:72px;height:4px;border-radius:2px;background:var(--c);margin:16px auto 0}
+.lead{max-width:680px;margin:18px auto 0;text-align:center;color:var(--muted);font-size:17px;text-wrap:pretty}
+
+/* windows */
+.win{border-radius:14px;overflow:hidden;background:var(--term);color:#e8e8e8;
+  box-shadow:0 30px 60px -28px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.08)}
+.win-bar{display:flex;align-items:center;gap:8px;padding:11px 14px;background:#2a2a2c;position:relative;min-height:40px}
+.win-bar i{width:12px;height:12px;border-radius:50%;background:#ff5f57;flex:none}
+.win-bar i:nth-child(2){background:#febc2e}.win-bar i:nth-child(3){background:#28c840}
+.win-bar .t{position:absolute;left:84px;right:84px;text-align:center;font:13px var(--mono);color:#a2a2a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win.light{background:#fff;color:#151515}
+.win.light .win-bar{background:#e9e9ec}.win.light .win-bar .t{color:#55575c}
+.win.xl .win-bar{background:#1f7a3b}.win.xl .win-bar .t{color:#fff;font-family:var(--sans);font-weight:600}
+
+/* terminal */
+.term{font:14px/1.6 var(--mono);padding:18px clamp(12px,2.2vw,22px) 22px;color:#e6e6e6}
+.welcome{position:relative;border:1px dashed #8a6a4c;border-radius:6px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:8px}
+.welcome>.lbl{position:absolute;top:-11px;left:18px;background:var(--term);padding:0 8px;color:var(--amber);font-size:13px}
+.welcome .l{padding:22px 16px 18px;text-align:center;border-right:1px dashed #8a6a4c;display:flex;flex-direction:column;align-items:center;gap:10px}
+.welcome .l b{font-weight:700;color:#fff}
+.welcome .l .robot{width:min(130px,40%);height:auto}
+.welcome .l small{color:#8e8e92;font-size:13px;line-height:1.45}
+.welcome .r{padding:18px 18px;font-size:13.5px}
+.welcome .r h4{margin:0 0 4px;color:var(--amber);font-weight:500;font-size:13.5px}
+.welcome .r h4+div{margin-bottom:14px}
+.welcome .r .row{display:flex;gap:12px}.welcome .r .row span:first-child{color:#cfcfd3;min-width:5.2em}
+.welcome .r .dim{color:#7c7c80}
+.welcome .r a{color:#fff;text-decoration:none}.welcome .r a:hover{color:var(--amber);text-decoration:underline}
+@media(max-width:640px){.welcome{grid-template-columns:1fr}.welcome .l{border-right:0;border-bottom:1px dashed #8a6a4c}}
+.tline{margin-top:16px;white-space:pre-wrap;word-break:break-word}
+.tline .p{color:var(--amber)}
+.cursor{display:inline-block;width:.6em;height:1.1em;background:#e6e6e6;vertical-align:-.18em;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.steps{margin-top:12px}
+.step{display:flex;gap:10px;align-items:flex-start;opacity:0;transform:translateY(4px);transition:.3s}
+.step.on{opacity:1;transform:none}
+.step::before{content:"";width:9px;height:9px;border-radius:50%;background:#e07a5f;flex:none;margin-top:.55em}
+.step.done::before{background:#3ddc84}
+.step .sub{color:#8e8e92;display:block}
+.step u{text-decoration:underline;text-underline-offset:3px}
+.pbar{display:flex;align-items:center;gap:4px 10px;margin-top:4px;flex-wrap:wrap}
+.pbar .tr{flex:none;width:min(240px,46vw);height:10px;background:#333;border-radius:2px;overflow:hidden}
+.pbar .tr i{display:block;height:100%;width:0;background:#3ddc84;transition:width .9s ease}
+.pbar em{font-style:normal;color:#3ddc84}
+
+/* agent section: terminal + prompt card */
+.agent{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.agent{grid-template-columns:1fr}}
+.pcard{background:#fff;color:#1a1a1a;border-radius:10px;overflow:hidden;box-shadow:0 24px 50px -26px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.06)}
+.pcard header{background:#c8102e;color:#fff;display:flex;justify-content:space-between;gap:10px;padding:10px 16px;font:700 12.5px var(--mono)}
+.pcard header span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard .body{padding:18px 18px 16px}
+.pcard h3{margin:0;font-size:21px;letter-spacing:-.01em}
+.pcard .tag{font:700 11px var(--mono);letter-spacing:.2em;color:#c8102e;margin:4px 0 12px}
+.pcard p{font-size:13.5px;line-height:1.55;margin:0 0 14px;text-align:justify;hyphens:auto;color:#333}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid transparent;
+  font-weight:700;font-size:15px;background:#151515;color:#fff;text-decoration:none}
+.btn:hover{filter:brightness(1.15)}
+.btn.ghost{background:transparent;color:inherit;border-color:currentColor}
+.btn.small{min-height:40px;font-size:14px;padding:0 14px}
+.pcard .btn{width:100%}
+.pcard .ptxt{white-space:pre-line;font:12.5px/1.6 var(--mono);color:#2b2b2b;max-height:360px;overflow:auto;margin:0 0 14px;background:#f6f6f4;padding:12px 14px;border-radius:6px}
+.cv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
+.cv article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.cv h3{margin:0 0 8px;font-size:16px}
+.cv p{margin:0 0 12px;font-size:15.5px}
+@media(max-width:760px){.cv{grid-template-columns:1fr}}
+
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+.sec-h h2{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.sec-h p{margin:0;color:var(--muted);max-width:560px}
+.note{font-size:13px;color:var(--muted);margin-top:12px}
+
+/* inputs */
+input[type=number],input[type=text],textarea,select{font:16px var(--sans);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{font:14px/1.5 var(--mono);min-height:180px;resize:vertical}
+label{font-size:14px;font-weight:600}
+
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+
+footer.foot{padding:28px max(5vw,16px) 40px;color:var(--muted);font-size:13px;text-align:center;border-top:1px solid var(--line)}
+footer.foot a{font-weight:600}
+
+/* robot animations */
+.robot .bulb{animation:pulse 1.4s ease-in-out infinite}
+.robot .bob{animation:bob 1.8s steps(1) infinite}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes bob{50%{transform:translateY(-1px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}
+  .win-bar .t{left:72px;right:12px;text-align:right}}
+
+/* ---------- portfolio-risk-engine additions: dashboard panels, charts, tooltips ---------- */
+.cs{background:#0e0f11;font:13px/1.45 var(--mono);color:#d8d8dc;padding:16px clamp(10px,2vw,20px) 18px}
+.cs-h{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:2px 2px 14px}
+.cs-h b{color:#f0a04b;font-weight:700;letter-spacing:.04em}.cs-h span{color:#fff;letter-spacing:.04em}
+.cs-h .live{margin-left:auto;color:#3ddc84;font-style:normal}.cs-h .live::before{content:"● "}.cs-h .q{color:#8b8b90;font-style:normal}
+.panel{border:1px solid #2a2b30;background:#121317;border-radius:3px;padding:12px 14px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpis .panel small{display:block;color:#8b8b90;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
+.kpis .panel strong{display:block;font-size:clamp(24px,3.2vw,36px);font-weight:500;line-height:1.2;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpis .panel em{display:block;font-style:normal;color:#8b8b90;font-size:12px;margin-top:2px}
+.cs-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.cs-grid.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ptl{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;color:#f0a04b;font-size:12px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px}
+.ptl .lg{margin-left:auto;display:flex;gap:6px 14px;flex-wrap:wrap;color:#cfd0d4}.ptl .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.ptl .lg i.ln{height:2px;vertical-align:3px}
+.cs .fig{min-height:240px}.cs .fig.sm{min-height:120px}.cs .fig.lg{min-height:300px}
+.cs table{width:100%;border-collapse:collapse}
+.cs th{color:#8b8b90;font-weight:400;font-size:11.5px;text-align:left;padding:8px 8px;letter-spacing:.05em;text-transform:uppercase}
+.cs td{padding:7px 8px;border-top:1px solid #1f2024}
+.cs td.r,.cs th.r{text-align:right;font-variant-numeric:tabular-nums}
+.cs td:first-child{color:#f0a04b}
+.gR{color:#3ddc84}.gH{color:#f5c84b}.gL{color:#ff5c7a}.gN{color:#8b8b90}.gC{color:#57e3f0}
+.fig svg text{font:11px var(--mono);fill:#8b8b90}
+.fig .grid{stroke:#24262b}.fig .zero{stroke:#4a4c53}
+.fig .xh{stroke:#8b8b90;stroke-dasharray:3 3}
+.tip{position:fixed;z-index:99;display:none;pointer-events:none;background:#1c1d22;color:#ececec;border:1px solid #34363d;border-radius:8px;padding:8px 10px;font:12.5px/1.5 var(--mono);box-shadow:0 12px 30px -10px rgba(0,0,0,.7);max-width:280px}
+.tip b{color:#fff}.tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.hbar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:4px 12px;align-items:center;font-size:12.5px}
+.hbar .nm{color:#cfd0d4}.hbar .tr{height:14px;position:relative}.hbar .tr i{position:absolute;top:0;bottom:0;border-radius:0 4px 4px 0}
+.hbar .vl{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.heat{display:grid;gap:2px;font-size:12px}
+.heat div{display:grid;place-items:center;min-height:38px;border-radius:3px;font-variant-numeric:tabular-nums}
+.heat .h{color:#8b8b90;background:none;font-size:11px;text-transform:uppercase;letter-spacing:.04em;text-align:center}
+.find{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.find article{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.find .big{font:500 clamp(30px,4vw,42px)/1.1 var(--mono);letter-spacing:-.02em;margin-bottom:8px;font-variant-numeric:tabular-nums}
+.find h3{margin:0 0 6px;font-size:18px;letter-spacing:-.01em}
+.find p{margin:0;color:var(--muted);font-size:15.5px;text-wrap:pretty}
+@media(max-width:760px){.find{grid-template-columns:1fr}}
+.meth{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.meth div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.meth b{display:block;margin-bottom:4px}.meth p{margin:0;color:var(--muted);font-size:14.5px}
+@media(max-width:900px){.meth{grid-template-columns:1fr}}
+.src{columns:2;gap:24px;padding-left:18px;color:var(--muted);font-size:14.5px}.src li{margin-bottom:6px;break-inside:avoid}
+@media(max-width:700px){.src{columns:1}}
+@media(max-width:860px){.cs-grid,.cs-grid.even{grid-template-columns:1fr}}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.irrbar{display:block;height:9px;background:#26272c;border-radius:2px;position:relative;min-width:90px}
+.irrbar i{position:absolute;top:0;bottom:0;border-radius:2px}
+.irrbar b{position:absolute;top:-3px;bottom:-3px;width:1px;background:#8b8b90}
+.chk{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.chk label{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;font-weight:500}
+.chk input{width:20px;height:20px;margin:1px 0 0;accent-color:#c9741f;flex:none}
+.chk small{display:block;color:var(--muted);font-weight:400;margin-top:2px}
+.chk input:checked+span{opacity:.55;text-decoration:line-through}
+.tax{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:560px){.tax{grid-template-columns:1fr}}
+</style></head><body>
+<header class="topbar"><a class="brand" href="../" aria-label="Finance projekty – úvod"><span class="brand-bot"></span>finance projekty</a><nav class="nav" aria-label="Projekty"><a href="../skilly/"><b>1</b>Finanční skilly</a><a href="../"><b>2</b>Riziko portfolia</a><a href="../nemovitosti/" aria-current=page><b>3</b>Investiční byt</a></nav></header>
+<main>
+<section class="band" style="padding-bottom:20px">
+  <div class="wrap">
+    <p class="caption">Vyplatí se byt na pronájem <span class="hl">v dnešních</span> <span class="k">číslech, a ne jen při sázce na levnější hypotéky?</span></p>
+    <div class="win reveal in"><div class="win-bar"><i></i><i></i><i></i><span class="t" id="winT">bytcalc — investor@desk</span></div>
+      <div class="cs">
+        <div class="cs-h"><b>BYTCALC</b><span>KALKULAČKA INVESTIČNÍHO BYTU</span><em class="live">29. 11. 2026</em><em class="q" id="hq"></em></div>
+        <div class="kpis">
+          <div class="panel"><small>Cash flow / měsíc</small><strong id="k1" class="gL">–</strong><em>1. rok, po dani</em></div>
+          <div class="panel"><small>IRR s hypotékou</small><strong id="k2" class="gH">–</strong><em id="k2s"></em></div>
+          <div class="panel"><small>DSCR</small><strong id="k3" class="gL">–</strong><em id="k3s"></em></div>
+          <div class="panel"><small>Hrubý výnos</small><strong id="k4" class="gC">–</strong><em id="k4s"></em></div>
+        </div>
+        <div class="cs-grid">
+          <div class="panel"><div class="ptl">Vlastní kapitál v čase (mil. Kč)<span class="lg"><span><i class="ln" style="background:#c9741f"></i>Byt s hypotékou</span><span><i class="ln" style="background:#1a9cab"></i>ETF 7 %</span><span><i class="ln" style="background:#9b6bf0"></i>ETF historicky</span></span></div>
+            <div class="fig" id="fEq"></div></div>
+          <div class="panel"><div class="ptl">Roční cash flow (tis. Kč)<span class="lg"><span><i style="background:#1a9cab"></i>Provozní příjem</span><span><i style="background:#c9741f"></i>Splátky</span><span><i class="ln" style="background:#ececec"></i>Po dani</span></span></div>
+            <div class="fig" id="fCf"></div></div>
+        </div>
+        <div class="panel scroll" style="margin-top:10px;padding:4px 6px">
+          <table><thead><tr><th>Vstup</th><th>Hodnota</th><th>Zdroj</th></tr></thead><tbody id="inRows"></tbody></table>
+        </div>
+      </div>
+    </div>
+    <div class="ptitle" style="--c:#c9741f"><h1><span>3.</span> Kalkulačka investičního bytu</h1><div class="sub">výnos · páka · daně · stres</div><div class="bar"></div></div>
+    <p class="lead">Jeden konkrétní byt, dnešní sazby a česká daňová pravidla. Nástroj spočítá cash flow, krytí splátek, IRR a NPV s hypotékou i bez ní a porovná to s tím, kdyby stejné peníze šly do ETF. Inspirace: investor Martin Vohralík a jeho checklist před koupí.</p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="h-f" style="padding-top:10px">
+  <div class="wrap">
+    <div class="sec-h"><h2 id="h-f">Co z toho vyšlo</h2><p>Vzorový byt: průměrná cena novostavby a průměrný nájem v Brně. Jde o výpočet, ne doporučení.</p></div>
+    <div class="find" id="finds"></div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="h-st" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-h"><h2 id="h-st">Stress testy a citlivost</h2><p>Co se stane, když se něco pokazí, a jak moc záleží na kupní ceně a nájmu. Svislá čárka = požadovaný výnos 6 %.</p></div>
+    <div class="cs win reveal" style="border-radius:14px">
+      <div class="cs-grid even">
+        <div class="panel scroll"><div class="ptl">Scénáře</div>
+          <table><thead><tr><th>Scénář</th><th class="r">IRR</th><th style="width:30%"></th><th class="r">CF / měs.</th></tr></thead><tbody id="stRows"></tbody></table></div>
+        <div class="panel"><div class="ptl">IRR podle ceny (řádky) a nájmu (sloupce)<span class="lg"><span><i style="background:#c9741f"></i>pod 6 %</span><span><i style="background:#1a9cab"></i>nad 6 %</span></span></div>
+          <div class="heat" id="fHeat" style="margin-top:8px"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="h-tx" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-h"><h2 id="h-tx">Daně a checklist před koupí</h2><p>Pravidla platná pro rok 2026 (§ 9 a § 4 zákona o daních z příjmů).</p></div>
+    <div class="cs-grid even" style="gap:22px">
+      <div class="cs win" style="border-radius:14px">
+        <div class="ptl">Daň z nájmu za 10 let</div>
+        <div class="kpis tax" id="taxK"></div>
+        <ul style="margin:14px 0 0;padding-left:18px;font-family:var(--sans);font-size:14px;color:#cfd0d4;line-height:1.55">
+          <li><b>Paušál 30 %</b> z nájmu, max. 600 000 Kč ročně; nic dalšího odečíst nejde.</li>
+          <li><b>Skutečné výdaje:</b> provoz, úroky z hypotéky a odpisy budovy (skupina 5, 30 let, 1,4 % a pak 3,4 % ročně). Pozemek se neodpisuje.</li>
+          <li><b>Prodej bytu</b> je osvobozený po 10 letech držení (byty koupené od roku 2021).</li>
+          <li><b>ETF</b> je osvobozené po 3 letech, nebo když prodeje za rok nepřesáhnou 100 000 Kč.</li>
+        </ul>
+      </div>
+      <div><div class="ptl" style="color:var(--muted)">Checklist podle Vohralíka · zaškrtni, co máš ověřené</div><ul class="chk" id="chk"></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="h-ag" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-h"><h2 id="h-ag">Spočítej vlastní byt</h2><p>Přepiš čísla v <code>byt.yaml</code> a spusť kalkulačku, přepočítá výsledky i grafy.</p></div>
+    <div class="agent">
+      <div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="t">bytcalc — student@mbp: ~/portfolio-risk-engine/nemovitosti</span></div><div class="term" id="ag"></div></div>
+      <div class="pcard"><header><span>DO CV</span><span>kalkulačka investičního bytu</span></header><div class="body">
+        <h3>Řádek do životopisu</h3><div class="tag">PYTHON · NEMOVITOSTI · DANĚ</div>
+        <p id="cvLine"></p>
+        <button class="btn" type="button" id="cpy">Zkopírovat</button>
+        <p class="note" style="margin:12px 0 0;text-align:left">Čísla jsou z výpočtu na této stránce.</p></div></div>
+    </div>
+    <h3 style="margin:34px 0 10px">Zdroje (stav 29. 11. 2026)</h3>
+    <ul class="src">
+      <li><a href="https://www.mesec.cz/aktuality/hypoteky-v-listopadu-zdrazily-na-5-96-rust-trva-osm-mesicu/">Swiss Life Hypoindex, listopad 2026 – Měšec.cz</a></li>
+      <li><a href="https://zpravy.kurzy.cz/882787-najmy-opet-zdrazuji-nejvice-v-usti-nad-labem-a-brne-praha-se-dostala-na-476-korun-za-metr/">Deloitte Rent Index, 3. čtvrtletí 2026 – Kurzy.cz</a></li>
+      <li><a href="https://zpravy.kurzy.cz/868404-trikaya-prodeje-novych-bytu-v-brne-mezirocne-vzrostly-o-40-procent-nabidka-se-za-rok-temer/">Trikaya: nové byty v Brně, 2. čtvrtletí 2026 – Kurzy.cz</a></li>
+      <li><a href="https://www.ceskenoviny.cz/zpravy/cnb-zprisnila-limity-hypotek-na-investicni-byty-analytici-velke-dopady-necekaji/2753025">Limity ČNB pro investiční hypotéky – ČTK</a></li>
+      <li><a href="https://financnisprava.gov.cz/cs/dane/dane/dan-z-prijmu/fyzicke-osoby/pronajimatel">Finanční správa: pronajímatel</a></li>
+      <li><a href="https://www.businessinfo.cz/clanky/zdaneni-prijmu-z-najmu-pausalni-vydaje-nejsou-vzdy-nejvyhodnejsi/">BusinessInfo: paušál vs. skutečné výdaje</a></li>
+      <li><a href="https://www.crowe.com/cz/cs-cz/news/zmena-v-limitech-pro-osvobozeni-u-investic">Crowe: osvobození investic 2026</a></li>
+    </ul>
+  </div>
+</section>
+</main>
+<footer class="foot">Zdrojový kód: <a href="https://github.com/dv7kjkk6kd-star/portfolio-risk-engine/tree/main/nemovitosti">github.com/dv7kjkk6kd-star/portfolio-risk-engine</a> · výpočet, ne investiční ani daňové doporučení</footer>
+<script>
+/* ---------- shared helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(v,d=0)=>Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=(v,d=0)=>(v<0?'−':'')+'$'+nf(Math.abs(v),d);
+const sgn=(v,d=1,suf='')=>{if(Math.abs(v)<.5*10**-d)v=0;return(v>0?'+':v<0?'−':'')+nf(Math.abs(v),d)+suf};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fig(el,draw){const go=()=>{const W=el.clientWidth,H=el.clientHeight;if(W&&H)draw(W,H)};const ro=new ResizeObserver(go);ro.observe(el);return go}
+function onVisible(el,cb,th=.25){if(!el)return;const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){cb();io.disconnect()}},{threshold:th});io.observe(el)}
+function countUp(el,to,o={}){const{dec=0,dur=1200,pre='',suf=''}=o;if(reduce){el.textContent=pre+nf(to,dec)+suf;return}
+  const t0=performance.now();const tick=t=>{const k=Math.min(1,(t-t0)/dur),e=1-(1-k)**3;el.textContent=pre+nf(to*e,dec)+suf;if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+function rng(seed){let s=seed%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647,(s-1)/2147483646)}
+function smooth(p){if(p.length<2)return'';let d=`M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;
+  d+=`C${(b[0]+(c[0]-a[0])/6).toFixed(1)},${(b[1]+(c[1]-a[1])/6).toFixed(1)} ${(c[0]-(e[0]-b[0])/6).toFixed(1)},${(c[1]-(e[1]-b[1])/6).toFixed(1)} ${c[0].toFixed(1)},${c[1].toFixed(1)}`}return d}
+const line=p=>p.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+','+q[1].toFixed(1)).join('');
+async function copyText(btn,text){const old=btn.textContent;try{await navigator.clipboard.writeText(text);btn.textContent='✓ Zkopírováno'}catch(e){btn.textContent='Označ text a zkopíruj ručně'}setTimeout(()=>btn.textContent=old,1800)}
+
+/* ---------- the pixel robot (original design) ---------- */
+const ROBOT_MAP=[
+'.......BB.......','.......BB.......','.......SS.......','...HHHHHHHHHH...','..HHHHHHHHHHHh..',
+'.KHVVVVVVVVVVhK.','.KHVVVVVVVVVVhK.','.KHVVVVVVVVVVhK.','..HVVVVVVVVVVh..','..HHHHHHHHHHHh..',
+'..HHHMmMmMmHHh..','...HHHHHHHHhh...','......NNNN......','...TTTTTTTTTt...','..TTTTTTTTTTTt..',
+'..TTCCCCTTGTTt..','..TTCCCCTTrTTt..','..TTTTTTTTTTTt..','...TTTTTTTTTt...','....LL....LL....','...FFF....FFF...'];
+const ROBOT_COL={B:'#ff4d6d',S:'#9aa3ad',H:'#f5a524',h:'#c97f12',K:'#9aa3ad',V:'#17191d',M:'#3a2608',m:'#8a5d16',N:'#9aa3ad',
+  T:'#f5a524',t:'#c97f12',C:'#57f0ff',G:'#3ddc84',r:'#ff4d6d',L:'#9aa3ad',F:'#5d636b',A:'#c97f12'};
+function robotSVG(cls=''){
+  const px=(x,y,c)=>`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"/>`;
+  let body='',bulb='';
+  ROBOT_MAP.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch==='.')return;if(ch==='B')bulb+=px(x,y,ROBOT_COL.B);else body+=px(x,y,ROBOT_COL[ch])}));
+  const arm=pts=>pts.map(([x,y],i)=>px(x,y,i===pts.length-1?'#5d636b':ROBOT_COL.A)).join('');
+  const eyesO=[[4,6],[5,6],[4,7],[5,7],[10,6],[11,6],[10,7],[11,7]].map(([x,y])=>px(x,y,'#57f0ff')).join('')+px(4,6,'#c9fbff')+px(10,6,'#c9fbff');
+  const eyesC=[[4,7],[5,7],[10,7],[11,7]].map(([x,y])=>px(x,y,'#57f0ff')).join('');
+  return `<svg class="robot ${cls}" viewBox="-0.5 -0.5 17 22" shape-rendering="crispEdges" role="img" aria-label="Pixelový robot"><g class="bob"><g class="bulb">${bulb}</g>${body}`+
+    `<g class="arm-l">${arm([[1,14],[0,15],[0,16],[0,17]])}</g><g class="arm-r">${arm([[14,14],[15,15],[15,16],[15,17]])}</g>`+
+    `<g class="arm-w" style="display:none">${arm([[14,14],[15,13],[15,12],[15,11]])}</g>`+
+    `<g class="eyes"><g class="eo">${eyesO}</g><g class="ec" style="display:none">${eyesC}</g></g></g></svg>`}
+function wakeRobots(){
+  const bots=$$('svg.robot');
+  bots.forEach(svg=>{
+    const eo=$('.eo',svg),ec=$('.ec',svg),aw=$('.arm-w',svg),ar=$('.arm-r',svg);
+    const blink=()=>{eo.style.display='none';ec.style.display='';setTimeout(()=>{eo.style.display='';ec.style.display='none'},140);setTimeout(blink,2600+Math.random()*3200)};
+    if(!reduce)setTimeout(blink,1200+Math.random()*2000);
+    svg.wave=()=>{if(svg.waving)return;svg.waving=1;let n=0;const f=()=>{const up=n%2===0;aw.style.display=up?'':'none';ar.style.display=up?'none':'';if(++n<6)setTimeout(f,220);else svg.waving=0};f()};
+    svg.addEventListener('click',()=>svg.wave());
+  });
+  window.addEventListener('pointermove',e=>{for(const svg of bots){const r=svg.getBoundingClientRect();if(!r.width)continue;
+    const dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height*.33),d=Math.hypot(dx,dy)||1;
+    const mx=d<r.width*.4?0:Math.round(dx/d*1.4),my=d<r.width*.4?0:Math.round(dy/d*1.2);
+    $('.eyes',svg).setAttribute('transform',`translate(${clamp(mx,-1,1)} ${clamp(my,-1,1)})`)}},{passive:true});
+}
+
+/* ---------- terminal welcome box + agent run ---------- */
+function welcomeBox(o){
+  const act=o.activity.map(([t,s])=>`<div class="row"><span>${t}</span><span>${s}</span></div>`).join('');
+  const nws=o.news.map(s=>`<div>${s}</div>`).join('');
+  return `<div class="welcome"><span class="lbl">finance projekty</span>
+    <div class="l"><b>${o.hello}</b>${robotSVG(o.cls||'')}<small>${o.meta}<br>${o.path}</small></div>
+    <div class="r"><h4>Nedávná aktivita</h4><div>${act}<div class="dim">… /resume pro víc</div></div>
+    <h4>${o.newsTitle||'Co je nového'}</h4><div>${nws}</div></div></div>`}
+function agentRun(el,cfg){
+  el.innerHTML=welcomeBox(cfg.box)+`<div class="tline"><span class="p">&gt;</span> <span class="typed"></span><span class="cursor"></span></div><div class="steps"></div>`;
+  const typed=$('.typed',el),steps=$('.steps',el),cur=$('.cursor',el);
+  let run=0;
+  const play=()=>{const id=++run;typed.textContent='';steps.innerHTML='';cur.style.display='';
+    let i=0;const txt=cfg.prompt;
+    const type=()=>{if(id!==run)return;i=Math.min(txt.length,i+(reduce?txt.length:3));typed.textContent=txt.slice(0,i);if(i<txt.length)setTimeout(type,14);else{cur.style.display='none';setTimeout(()=>next(0),400)}};
+    const next=k=>{if(id!==run||k>=cfg.steps.length){cfg.onDone&&id===run&&cfg.onDone();return}
+      const s=cfg.steps[k];const d=document.createElement('div');d.className='step';
+      d.innerHTML=`<div>${s.t}${s.bar?`<div class="pbar"><span class="tr"><i></i></span><em>${s.bar[0]}</em><span style="color:#8e8e92">${s.bar[1]}</span></div>`:''}${s.sub?`<span class="sub">└ ${s.sub}</span>`:''}</div>`;
+      steps.appendChild(d);requestAnimationFrame(()=>{d.classList.add('on');const b=$('.tr i',d);if(b)setTimeout(()=>b.style.width='100%',60)});
+      setTimeout(()=>{d.classList.add('done');next(k+1)},reduce?0:(s.bar?1200:700))};
+    type()};
+  onVisible(el,play,.35);
+  return play;
+}
+function setupReveal(){const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}},{threshold:.12});$$('.reveal').forEach(n=>io.observe(n))}
+
+/* label stacked table cells for narrow screens */
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
+
+/* ---------- portfolio-risk-engine additions: Czech number formats, tooltips, line/bar charts ---------- */
+const CZ=(v,d=0)=>Number(v).toLocaleString('cs-CZ',{minimumFractionDigits:d,maximumFractionDigits:d});
+const minus=(v,s)=>(v<0?'−':'')+s;
+const kc=(v,d=0)=>minus(v,CZ(Math.abs(v),d))+' Kč';
+const pct=(v,d=1)=>minus(v,CZ(Math.abs(v),d))+' %';
+const czDate=s=>{const[y,m,d]=s.split('-');return `${+d}. ${+m}. ${y}`};
+function countCZ(el,to,suf='',dec=0){const f=x=>minus(x,CZ(Math.abs(x),dec))+suf;if(reduce){el.textContent=f(to);return}
+  const t0=performance.now(),tick=t=>{const k=Math.min(1,(t-t0)/1200);el.textContent=f(to*(1-(1-k)**3));if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+function tipEl(){let t=$('#tip');if(!t){t=document.createElement('div');t.id='tip';t.className='tip';t.setAttribute('role','status');document.body.appendChild(t)}return t}
+function showTip(html,e){const t=tipEl();t.innerHTML=html;t.style.display='block';
+  const x=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8),y=e.clientY+16+t.offsetHeight>innerHeight?e.clientY-t.offsetHeight-12:e.clientY+16;t.style.left=x+'px';t.style.top=y+'px'}
+function hideTip(){tipEl().style.display='none'}
+function niceTicks(lo,hi,n=4){const span=hi-lo||1,step0=span/n,p=10**Math.floor(Math.log10(step0)),step=[1,2,2.5,5,10].map(k=>k*p).find(s=>s>=step0);
+  const out=[];for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9;v+=step)out.push(+v.toFixed(10));return out}
+/* plot(el,{n, series:[{v,c,w,area,dash}], bars:[{v,c}], yfmt, xlab:i=>label|'' , xticks:[i...], dots:[{i,v,c}], hover:i=>html, lo, hi})
+   one y-axis only; bars are drawn per index from zero */
+function plot(el,o){
+  return fig(el,(W,H)=>{
+    const L=o.left??58,R=12,T=10,B=24,n=o.n;
+    const vals=[...(o.series||[]).flatMap(s=>s.v),...(o.bars||[]).flatMap(b=>b.v),...(o.zero?[0]:[])].filter(v=>v!=null);
+    let lo=o.lo??Math.min(...vals),hi=o.hi??Math.max(...vals);const pad=(hi-lo)*.06;lo-=o.lo!=null?0:pad;hi+=o.hi!=null?0:pad;
+    const X=i=>L+(n<2?0:(W-L-R)*i/(n-1)),Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo||1));
+    const bw=o.bars?Math.max(2,(W-L-R)/n*.36):0;
+    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label||'')}">`;
+    for(const t of niceTicks(lo,hi,o.yt||4))s+=`<line class="${t===0?'zero':'grid'}" x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${o.yfmt(t)}</text>`;
+    for(const i of o.xticks||[])s+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${o.xlab(i)}</text>`;
+    (o.bars||[]).forEach((b,k)=>b.v.forEach((v,i)=>{if(v==null)return;const x=X(i)+(k-(o.bars.length-1)/2)*(bw+2)-bw/2,y0=Y(0),y=Y(v),h=Math.abs(y-y0),r=Math.min(4,h,bw/2);
+      s+=v>=0?`<path d="M${x},${y0}V${y+r}Q${x},${y} ${x+r},${y}H${x+bw-r}Q${x+bw},${y} ${x+bw},${y+r}V${y0}Z" fill="${b.c}"/>`
+              :`<path d="M${x},${y0}V${y-r}Q${x},${y} ${x+r},${y}H${x+bw-r}Q${x+bw},${y} ${x+bw},${y-r}V${y0}Z" fill="${b.c}"/>`}));
+    for(const sr of o.series||[]){const p=sr.v.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);
+      if(sr.area!=null)s+=`<path d="${line(p)}L${p.at(-1)[0]},${Y(sr.area)}L${p[0][0]},${Y(sr.area)}Z" fill="${sr.c}" opacity=".18"/>`;
+      s+=`<path d="${line(p)}" fill="none" stroke="${sr.c}" stroke-width="${sr.w||2}" stroke-linejoin="round"${sr.dash?' stroke-dasharray="5 4"':''}/>`;
+      if(sr.dot)s+=`<circle cx="${p.at(-1)[0]}" cy="${p.at(-1)[1]}" r="4" fill="${sr.c}" stroke="#121317" stroke-width="2"/>`}
+    for(const d of o.dots||[])s+=`<circle cx="${X(d.i)}" cy="${Y(d.v)}" r="${d.r||4}" fill="${d.c}" stroke="#121317" stroke-width="2"/>`;
+    s+=`<line class="xh" y1="${T}" y2="${H-B}" x1="-9" x2="-9"/><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent"/></svg>`;
+    el.innerHTML=s;
+    if(!o.hover)return;
+    const svg=el.firstChild,xh=svg.querySelector('.xh');
+    const at=e=>{const r=svg.getBoundingClientRect();return clamp(Math.round((e.clientX-r.left-L)/((W-L-R)/(n-1||1))),0,n-1)};
+    svg.onpointermove=e=>{const i=at(e);xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));showTip(o.hover(i),e)};
+    svg.onpointerleave=()=>{xh.setAttribute('x1',-9);xh.setAttribute('x2',-9);hideTip()};
+  });
+}
+
+$$('.brand-bot').forEach(n=>n.innerHTML=robotSVG());
+
+const R={"name": "Brno, novostavba 2+kk, 55 m2 (vzor)", "horizon_years": 10, "inputs": {"price": 7953000, "fees": {"agency": 0, "legal": 15000, "valuation": 5000}, "renovation": 0, "furnishing": 150000, "rent_month": 23155, "vacancy": 0.045, "mortgage": {"ltv": 0.7, "rate": 0.0603, "fixation_years": 5, "term_years": 30, "rate_after_fixation": null}, "rent_growth": 0.03, "price_growth": 0.03, "inflation": 0.025, "tax_rate": 0.15, "discount_rate": 0.06}, "total_cost": 8123000, "own_cash": 2555900, "loan": 5567100, "monthly_payment_y1": 33485, "gross_yield": 0.0349, "net_yield": 0.028, "cash_on_cash_y1": -0.0681, "monthly_cash_flow_y1": -14503, "dscr_y1": 0.5669, "dscr_min": 0.5669, "irr_levered": 0.0446, "irr_unlevered": 0.0532, "leverage_effect_pp": -0.8624, "npv_levered": -428672, "npv_unlevered": -450255, "tax": {"method_chosen": "actual", "total_actual_expenses": 0, "total_flat_30": 319411, "sale_exempt_time_test": true, "sale_tax": 0}, "exit": {"value": 10688167, "loan_left": 4662595, "cash_after_sale": 5704926}, "etf": {"historical_sp500_czk": {"annual_return": 0.1427, "final_wealth": 12289203, "irr": 0.1405, "tax_paid": 17186, "value_path": [3089509, 3691235, 4370447, 5137830, 6005562, 6987531, 8099568, 9359726, 10788592, 12289203]}, "conservative": {"annual_return": 0.07, "final_wealth": 6798118, "irr": 0.0679, "tax_paid": 7910, "value_path": [2903733, 3268264, 3650415, 4051169, 4471563, 4912703, 5375761, 5861981, 6372686, 6798118]}}, "flat_final_wealth": 5601677, "stress_tests": {"Rate +2 pp after refixing": {"irr": 0.0323, "npv": -746148, "monthly_cf_y1": -14503, "dscr_min": 0.5502, "worst_monthly_cf": -18039}, "Rent -10%": {"irr": 0.0371, "npv": -638380, "monthly_cf_y1": -16603, "dscr_min": 0.5042, "worst_monthly_cf": -16603}, "3 months without a tenant (year 1)": {"irr": 0.0425, "npv": -490929, "monthly_cf_y1": -20002, "dscr_min": 0.4027, "worst_monthly_cf": -20002}, "Price -15% at exit": {"irr": 0.0058, "npv": -1297048, "monthly_cf_y1": -14503, "dscr_min": 0.5669, "worst_monthly_cf": -14503}, "All four at once": {"irr": -0.0208, "npv": -1880261, "monthly_cf_y1": -21553, "dscr_min": 0.3563, "worst_monthly_cf": -21553}}, "sensitivity_irr": {"price -20%": {"rent -20%": 0.0414, "rent -10%": 0.0507, "rent +0%": 0.0601, "rent +10%": 0.0696, "rent +20%": 0.0791}, "price -10%": {"rent -20%": 0.0349, "rent -10%": 0.0432, "rent +0%": 0.0515, "rent +10%": 0.0599, "rent +20%": 0.0683}, "price +0%": {"rent -20%": 0.0297, "rent -10%": 0.0371, "rent +0%": 0.0446, "rent +10%": 0.0521, "rent +20%": 0.0597}, "price +10%": {"rent -20%": 0.0254, "rent -10%": 0.0321, "rent +0%": 0.0389, "rent +10%": 0.0457, "rent +20%": 0.0526}, "price +20%": {"rent -20%": 0.0218, "rent -10%": 0.028, "rent +0%": 0.0342, "rent +10%": 0.0404, "rent +20%": 0.0467}}, "yearly": {"1": {"rent": 265356.0, "opex": 37568.0, "noi": 227788.0, "interest": 333838.0, "repaid": 67983.0, "tax": 0.0, "cf": -174032.0, "value": 8191590.0, "balance": 5499117.0, "equity": 2692473.0}, "2": {"rent": 273317.0, "opex": 38573.0, "noi": 234744.0, "interest": 329623.0, "repaid": 72197.0, "tax": 0.0, "cf": -167077.0, "value": 8437338.0, "balance": 5426920.0, "equity": 3010418.0}, "3": {"rent": 281516.0, "opex": 39606.0, "noi": 241910.0, "interest": 325147.0, "repaid": 76673.0, "tax": 0.0, "cf": -159910.0, "value": 8690458.0, "balance": 5350247.0, "equity": 3340211.0}, "4": {"rent": 289962.0, "opex": 40667.0, "noi": 249295.0, "interest": 320394.0, "repaid": 81426.0, "tax": 0.0, "cf": -152525.0, "value": 8951172.0, "balance": 5268821.0, "equity": 3682351.0}, "5": {"rent": 298661.0, "opex": 41756.0, "noi": 256905.0, "interest": 315346.0, "repaid": 86474.0, "tax": 0.0, "cf": -144915.0, "value": 9219707.0, "balance": 5182346.0, "equity": 4037361.0}, "6": {"rent": 307621.0, "opex": 42874.0, "noi": 264746.0, "interest": 309985.0, "repaid": 91835.0, "tax": 0.0, "cf": -137074.0, "value": 9496298.0, "balance": 5090511.0, "equity": 4405787.0}, "7": {"rent": 316849.0, "opex": 44023.0, "noi": 272826.0, "interest": 304292.0, "repaid": 97529.0, "tax": 0.0, "cf": -128994.0, "value": 9781187.0, "balance": 4992982.0, "equity": 4788205.0}, "8": {"rent": 326355.0, "opex": 45203.0, "noi": 281152.0, "interest": 298245.0, "repaid": 103575.0, "tax": 0.0, "cf": -120668.0, "value": 10074622.0, "balance": 4889407.0, "equity": 5185216.0}, "9": {"rent": 336145.0, "opex": 46414.0, "noi": 289731.0, "interest": 291824.0, "repaid": 109996.0, "tax": 0.0, "cf": -112089.0, "value": 10376861.0, "balance": 4779411.0, "equity": 5597450.0}, "10": {"rent": 346230.0, "opex": 47659.0, "noi": 298571.0, "interest": 285005.0, "repaid": 116815.0, "tax": 0.0, "cf": -103249.0, "value": 10688167.0, "balance": 4662595.0, "equity": 6025571.0}}, "checklist_unverified": ["Technical condition (building, wiring, plumbing, roof, damp)", "Legal risks (land registry, liens, easements, tenants, SVJ disputes)", "Option to change the layout (split rooms, add a bedroom)", "Tax depreciation (purchase price split building/land, entry value)", "Financing arranged in advance (bank pre-approval, LTV, DTI)"], "warnings": ["DSCR below 1: rent does not cover the mortgage, you top up from your pocket"]}, I=R.inputs, M=I.mortgage, E=R.etf;
+const C1='#c9741f',C2='#1a9cab',C3='#9b6bf0',INK='#ececec',RED='#ff5c7a';
+const yrs=Object.keys(R.yearly).map(Number).sort((a,b)=>a-b), Y=k=>yrs.map(y=>R.yearly[y][k]);
+const disc=R.inputs.discount_rate;
+
+/* header + KPIs */
+$('#winT').textContent='bytcalc — '+R.name.replace(/\s*\(vzor\)/,'').replace('m2','m²');
+$('#hq').textContent=`sazba ${pct(M.rate*100,2)} · LTV ${CZ(M.ltv*100,0)} %`;
+onVisible($('#k1'),()=>{countCZ($('#k1'),R.monthly_cash_flow_y1,' Kč');countCZ($('#k2'),R.irr_levered*100,' %',2);countCZ($('#k3'),R.dscr_y1,'',2);countCZ($('#k4'),R.gross_yield*100,' %',2)});
+$('#k2s').textContent=`bez hypotéky ${pct(R.irr_unlevered*100,2)}`;
+$('#k3s').textContent=`nájem pokryje ${CZ(R.dscr_y1*100,0)} % splátky`;
+$('#k4s').textContent=`čistý ${pct(R.net_yield*100,2)}`;
+
+/* equity chart: years 0..H */
+const eq={b:[R.own_cash,...Y('equity')],e7:[R.own_cash,...E.conservative.value_path],eh:[R.own_cash,...E.historical_sp500_czk.value_path]};
+const n=eq.b.length, M6=x=>x/1e6;
+plot($('#fEq'),{n,series:[{v:eq.eh.map(M6),c:C3,dot:1},{v:eq.e7.map(M6),c:C2,dot:1},{v:eq.b.map(M6),c:C1,w:2.5,dot:1}],lo:0,
+  yfmt:t=>CZ(t,0),xticks:[0,2,4,6,8,10].filter(i=>i<n),xlab:i=>i?i+'. rok':'start',label:'Vlastní kapitál v čase',
+  hover:i=>`<b>${i?i+'. rok':'start'}</b><br><i style="background:${C1}"></i>byt ${CZ(M6(eq.b[i]),2)} mil.<br><i style="background:${C2}"></i>ETF 7 % ${CZ(M6(eq.e7[i]),2)} mil.<br><i style="background:${C3}"></i>ETF ${pct(E.historical_sp500_czk.annual_return*100)} ${CZ(M6(eq.eh[i]),2)} mil.`});
+
+/* cash flow chart: bars from zero, CF line */
+const K=x=>x/1e3, noi=Y('noi'), ds=yrs.map(y=>-(R.yearly[y].interest+R.yearly[y].repaid)), cf=Y('cf');
+plot($('#fCf'),{n:yrs.length,bars:[{v:noi.map(K),c:C2},{v:ds.map(K),c:C1}],series:[{v:cf.map(K),c:INK}],zero:1,left:48,
+  dots:cf.map((v,i)=>({i,v:K(v),c:INK,r:3})),yfmt:t=>CZ(t,0),xticks:yrs.map((_,i)=>i),xlab:i=>yrs[i],label:'Roční cash flow',
+  hover:i=>`<b>${yrs[i]}. rok</b><br><i style="background:${C2}"></i>provozní příjem ${kc(noi[i])}<br><i style="background:${C1}"></i>splátky ${kc(ds[i])}<br><i style="background:${INK}"></i>po dani ${kc(cf[i])} (${kc(cf[i]/12)} / měs.)`});
+
+/* inputs */
+$('#inRows').innerHTML=[
+  ['Cena',`${kc(I.price)} <span class="gN">(${CZ(I.price/55)} Kč/m²)</span>`,'Průměrná prodejní cena novostaveb v Brně, Q2 2026 (Trikaya)'],
+  ['Nájem',`${kc(I.rent_month)} / měs. <span class="gN">(${CZ(I.rent_month/55)} Kč/m²)</span>`,'Deloitte Rent Index, Brno, Q3 2026'],
+  ['Hypotéka',`LTV ${CZ(M.ltv*100,0)} %, ${pct(M.rate*100,2)}, fixace ${M.fixation_years} let, ${M.term_years} let`,'Swiss Life Hypoindex 11/2026; limit ČNB LTV 70 %'],
+  ['Neobsazenost',pct(I.vacancy*100),'Obsazenost 95,5 % podle Martina Vohralíka'],
+  ['Růst nájmu / ceny / inflace',`${pct(I.rent_growth*100,0)} / ${pct(I.price_growth*100,0)} / ${pct(I.inflation*100)}`,'Předpoklad'],
+  ['Horizont',`${R.horizon_years} let, pak prodej`,'Předpoklad'],
+].map(r=>`<tr><td>${r[0]}</td><td style="white-space:nowrap">${r[1]}</td><td class="gN">${r[2]}</td></tr>`).join('');
+
+/* findings */
+const topups=-cf.reduce((a,b)=>a+b,0);
+$('#finds').innerHTML=[
+  [`${pct(R.irr_levered*100,2)} < ${pct(R.irr_unlevered*100,2)}`,'gH','Záporná finanční páka',`Hypotéka stojí ${pct(M.rate*100,2)}, ale byt bez úvěru vydělává ${pct(R.irr_unlevered*100,1)}. Půjčka tak výnos snižuje o ${CZ(-R.leverage_effect_pp,2)} p. b.`],
+  [kc(R.monthly_cash_flow_y1),'gL','Byt potřebuje doplácet',`V 1. roce asi ${kc(-R.monthly_cash_flow_y1)} měsíčně z vlastní kapsy, za ${R.horizon_years} let zhruba ${CZ(topups/1e6,1)} mil. Kč. Výnos přichází hlavně z růstu ceny při prodeji.`],
+  [`${CZ(R.flat_final_wealth/1e6,1)} vs ${CZ(E.conservative.final_wealth/1e6,1)} mil.`,'gC','Stejné peníze v ETF vycházejí lépe',`Kdyby každá koruna z bytu šla do ETF na S&P 500, investor by měl ${CZ(E.conservative.final_wealth/1e6,1)} mil. Kč při 7 % ročně, nebo ${CZ(E.historical_sp500_czk.final_wealth/1e6,1)} mil. při historických ${pct(E.historical_sp500_czk.annual_return*100)}. Byt: ${CZ(R.flat_final_wealth/1e6,1)} mil.`],
+  [kc(R.tax.total_flat_30-R.tax.total_actual_expenses),'gR','Skutečné výdaje porazí paušál',`Úroky a odpisy srazí zisk z nájmu na nulu. S paušálem 30 % by daň za ${R.horizon_years} let byla ${kc(R.tax.total_flat_30)}.`],
+].map(([b,c,h,p])=>`<article class="reveal"><div class="big"><span class="${c}">${b}</span></div><h3>${h}</h3><p>${p}</p></article>`).join('');
+
+/* stress tests */
+const ST={'Rate +2 pp after refixing':'Úrok +2 p. b. po refixaci','Rent -10%':'Nájem −10 %','3 months without a tenant (year 1)':'3 měsíce bez nájemníka',
+  'Price -15% at exit':'Cena při prodeji −15 %','All four at once':'Všechny čtyři najednou'};
+const rowsS=[['Základní scénář',{irr:R.irr_levered,monthly_cf_y1:R.monthly_cash_flow_y1,worst_monthly_cf:Math.min(...cf)/12,npv:R.npv_levered}],...Object.entries(R.stress_tests).map(([k,v])=>[ST[k]||k,v])];
+const lo=-0.03,hi=0.08,P=x=>(clamp(x,lo,hi)-lo)/(hi-lo)*100;
+$('#stRows').innerHTML=rowsS.map(([l,s])=>`<tr data-k="${esc(l)}"><td>${l}</td><td class="r ${s.irr<0?'gL':s.irr<disc?'gH':'gR'}">${pct(s.irr*100,2)}</td>
+  <td><span class="irrbar"><i style="left:${P(Math.min(0,s.irr))}%;width:${Math.abs(P(s.irr)-P(0))}%;background:${s.irr<0?RED:C1}"></i><b style="left:${P(0)}%"></b><b style="left:${P(disc)}%;background:#ececec"></b></span></td>
+  <td class="r">${kc(s.monthly_cf_y1)}</td></tr>`).join('');
+$$('#stRows tr').forEach((tr,i)=>{const s=rowsS[i][1];tr.onpointermove=e=>showTip(`<b>${rowsS[i][0]}</b><br>IRR ${pct(s.irr*100,2)}<br>NPV při 6 %: ${kc(s.npv)}<br>CF 1. rok ${kc(s.monthly_cf_y1)} / měs.<br>nejhorší rok ${kc(s.worst_monthly_cf)} / měs.`,e);tr.onpointerleave=hideTip});
+
+/* sensitivity heatmap, diverging around the discount rate */
+const S=R.sensitivity_irr, rowsH=Object.keys(S), colsH=Object.keys(S[rowsH[0]]);
+const lab=s=>s.replace('price','cena').replace('rent','nájem').replace('-','−').replace('%',' %').replace('+0 %','±0');
+const hc=x=>{const d=clamp((x-disc)/0.025,-1,1);return d>=0?`color-mix(in oklab,${C2} ${Math.round(d*85)}%,#2a2b30)`:`color-mix(in oklab,${C1} ${Math.round(-d*85)}%,#2a2b30)`};
+$('#fHeat').style.gridTemplateColumns=`7.2em repeat(${colsH.length},minmax(0,1fr))`;
+$('#fHeat').innerHTML='<div class="h"></div>'+colsH.map(c=>`<div class="h">${lab(c)}</div>`).join('')+
+  rowsH.map(r=>`<div class="h" style="justify-items:start;text-align:left">${lab(r)}</div>`+colsH.map(c=>`<div data-r="${r}" data-c="${c}" style="background:${hc(S[r][c])};color:#fff;${r.includes('+0')&&c.includes('+0')?'outline:2px solid #ececec;outline-offset:-2px;':''}">${CZ(S[r][c]*100,1)}</div>`).join('')).join('');
+$$('#fHeat [data-r]').forEach(d=>{d.onpointermove=e=>showTip(`<b>${lab(d.dataset.r)}, ${lab(d.dataset.c)}</b><br>IRR ${pct(S[d.dataset.r][d.dataset.c]*100,2)}`,e);d.onpointerleave=hideTip});
+
+/* tax + checklist */
+$('#taxK').innerHTML=`<div class="panel"><small>Skutečné výdaje</small><strong class="gR">${kc(R.tax.total_actual_expenses)}</strong></div>
+  <div class="panel"><small>Paušál 30 %</small><strong class="gL">${kc(R.tax.total_flat_30)}</strong></div>`;
+const CHK=[['Technický stav','dům, rozvody, střecha, vlhkost'],['Právní rizika','katastr, zástavy, věcná břemena, nájemníci, spory v SVJ'],
+  ['Změna dispozice','jde přidat pokoj nebo byt rozdělit?'],['Daňové odpisy','rozdělení ceny na budovu a pozemek, vstupní cena'],['Financování předem','předschválená hypotéka, LTV, DTI']];
+$('#chk').innerHTML=CHK.map(([a,b])=>`<li><label><input type="checkbox"><span>${a}<small>${b}</small></span></label></li>`).join('');
+
+/* terminal + CV */
+agentRun($('#ag'),{box:{hello:'Vítej zpět!',meta:'Python 3 · numpy · scipy',path:'~/nemovitosti',
+    activity:[['dnes','stress testy bytu'],['dnes','srovnání s ETF'],['včera','sazby Hypoindex']],
+    newsTitle:'Vstupy',news:[`cena ${kc(I.price)}`,`nájem ${kc(I.rent_month)} / měs.`]},
+  prompt:'python kalkulacka.py byt.yaml',
+  steps:[{t:'Načítám byt.yaml a daňová pravidla 2026',bar:['§ 9 ZDP','paušál vs. skutečné výdaje']},
+    {t:`Cash flow 1. rok: <u>${kc(R.monthly_cash_flow_y1)} / měs.</u>`,sub:`DSCR ${CZ(R.dscr_y1,2)}`},
+    {t:`IRR s hypotékou ${pct(R.irr_levered*100,2)}, bez ${pct(R.irr_unlevered*100,2)}`,sub:'záporná páka'},
+    {t:`Nezaškrtnuto v checklistu: ${R.checklist_unverified.length} z 5`,sub:'grafy a results.json v outputs/'}]});
+$('#cvLine').textContent=`Vytvořil jsem v Pythonu kalkulačku investičního bytu v ČR: IRR, NPV, DSCR a cash flow s hypotékou i bez, české zdanění nájmu (paušál vs. odpisy, časový test), stress testy a srovnání s ETF na S&P 500 při stejných peněžních tocích. Na průměrném brněnském bytě při sazbě ${CZ(M.rate*100,0)} % jsem ukázal zápornou finanční páku (IRR ${pct(R.irr_levered*100)} s hypotékou vs. ${pct(R.irr_unlevered*100)} bez) a měsíční doplatek ${CZ(Math.round(-R.monthly_cash_flow_y1/100)*100)} Kč.`;
+$('#cpy').onclick=()=>copyText($('#cpy'),$('#cvLine').textContent);
+wakeRobots();setupReveal();
+</script>
+</body></html>

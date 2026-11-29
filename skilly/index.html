@@ -1,0 +1,433 @@
+<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Finanční skilly pro Clauda</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>/* VOICE: a finance student's portfolio of three AI projects, told like the reel: calm white stage, dark terminals, crisp reports
+   IDEA: each page behaves like a desk of app windows (terminal, Excel, PDF) that an AI agent just produced
+   PICTURE: real working windows: live charts, a rebalance terminal with BUY/SELL, a forensic ledger under a magnifier
+   COLOUR and TYPE: off-white stage, near-black terminals, Excel green, crimson flags, highlighter yellow; Plus Jakarta Sans + JetBrains Mono
+   LAYOUT: caption line, window, numbered title with underline, then the tools, then the agent run and its prompt */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f3f1,#0d0e10);--ink:light-dark(#151515,#ececec);--muted:light-dark(#8b8b88,#8e9197);
+  --soft:light-dark(#b9b9b5,#5b5e64);--line:light-dark(#e2e2de,#24262b);--card:light-dark(#ffffff,#16171a);
+  --hl:#ffe45c;--hlb:#c9a800;--green:#1d7a3b;--green2:#2e9d52;--red:#c8102e;--orange:#d9822b;
+  --term:#1c1c1e;--term2:#252527;--termline:#5a4636;--amber:#f5a524;--cyan:#57f0ff;
+  --sans:'Plus Jakarta Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:240px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.mono{font-family:var(--mono)}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:10px max(5vw,16px);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:600 15px var(--mono);margin-right:auto;min-height:44px}
+.brand svg{width:30px;height:auto}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a{text-decoration:none;font-size:14px;font-weight:600;padding:10px 12px;border-radius:10px;color:var(--muted);white-space:nowrap}
+.nav a:hover{color:var(--ink);background:var(--line)}
+.nav a[aria-current=page]{color:var(--ink);background:var(--card);box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line)}
+.nav b{font-weight:800;margin-right:4px}
+
+/* reel-style caption line */
+.caption{text-align:center;font-weight:600;font-size:clamp(26px,4.4vw,44px);line-height:1.15;color:var(--soft);
+  letter-spacing:-.01em;margin:0 auto 28px;max-width:900px;text-wrap:balance}
+.caption .k{color:var(--ink)}
+.hl{position:relative;display:inline-block;color:#151515;background:#fff3a6;padding:0 .18em;border:2px solid var(--hlb);border-radius:3px;line-height:1.1}
+.hl::before,.hl::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:var(--hl);border:2px solid var(--hlb)}
+.hl::before{left:-6px;top:-6px}.hl::after{right:-6px;bottom:-6px}
+
+/* project title under a window, like the reel */
+.ptitle{text-align:center;margin:30px 0 8px}
+.ptitle h1{margin:0;font-size:clamp(34px,5.4vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
+.ptitle h1 span{color:var(--c)}
+.ptitle .sub{font:500 14px var(--mono);letter-spacing:.28em;text-transform:uppercase;color:var(--muted);margin-top:10px}
+.ptitle .bar{width:72px;height:4px;border-radius:2px;background:var(--c);margin:16px auto 0}
+.lead{max-width:680px;margin:18px auto 0;text-align:center;color:var(--muted);font-size:17px;text-wrap:pretty}
+
+/* windows */
+.win{border-radius:14px;overflow:hidden;background:var(--term);color:#e8e8e8;
+  box-shadow:0 30px 60px -28px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.08)}
+.win-bar{display:flex;align-items:center;gap:8px;padding:11px 14px;background:#2a2a2c;position:relative;min-height:40px}
+.win-bar i{width:12px;height:12px;border-radius:50%;background:#ff5f57;flex:none}
+.win-bar i:nth-child(2){background:#febc2e}.win-bar i:nth-child(3){background:#28c840}
+.win-bar .t{position:absolute;left:84px;right:84px;text-align:center;font:13px var(--mono);color:#a2a2a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win.light{background:#fff;color:#151515}
+.win.light .win-bar{background:#e9e9ec}.win.light .win-bar .t{color:#55575c}
+.win.xl .win-bar{background:#1f7a3b}.win.xl .win-bar .t{color:#fff;font-family:var(--sans);font-weight:600}
+
+/* terminal */
+.term{font:14px/1.6 var(--mono);padding:18px clamp(12px,2.2vw,22px) 22px;color:#e6e6e6}
+.welcome{position:relative;border:1px dashed #8a6a4c;border-radius:6px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:8px}
+.welcome>.lbl{position:absolute;top:-11px;left:18px;background:var(--term);padding:0 8px;color:var(--amber);font-size:13px}
+.welcome .l{padding:22px 16px 18px;text-align:center;border-right:1px dashed #8a6a4c;display:flex;flex-direction:column;align-items:center;gap:10px}
+.welcome .l b{font-weight:700;color:#fff}
+.welcome .l .robot{width:min(130px,40%);height:auto}
+.welcome .l small{color:#8e8e92;font-size:13px;line-height:1.45}
+.welcome .r{padding:18px 18px;font-size:13.5px}
+.welcome .r h4{margin:0 0 4px;color:var(--amber);font-weight:500;font-size:13.5px}
+.welcome .r h4+div{margin-bottom:14px}
+.welcome .r .row{display:flex;gap:12px}.welcome .r .row span:first-child{color:#cfcfd3;min-width:5.2em}
+.welcome .r .dim{color:#7c7c80}
+.welcome .r a{color:#fff;text-decoration:none}.welcome .r a:hover{color:var(--amber);text-decoration:underline}
+@media(max-width:640px){.welcome{grid-template-columns:1fr}.welcome .l{border-right:0;border-bottom:1px dashed #8a6a4c}}
+.tline{margin-top:16px;white-space:pre-wrap;word-break:break-word}
+.tline .p{color:var(--amber)}
+.cursor{display:inline-block;width:.6em;height:1.1em;background:#e6e6e6;vertical-align:-.18em;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.steps{margin-top:12px}
+.step{display:flex;gap:10px;align-items:flex-start;opacity:0;transform:translateY(4px);transition:.3s}
+.step.on{opacity:1;transform:none}
+.step::before{content:"";width:9px;height:9px;border-radius:50%;background:#e07a5f;flex:none;margin-top:.55em}
+.step.done::before{background:#3ddc84}
+.step .sub{color:#8e8e92;display:block}
+.step u{text-decoration:underline;text-underline-offset:3px}
+.pbar{display:flex;align-items:center;gap:4px 10px;margin-top:4px;flex-wrap:wrap}
+.pbar .tr{flex:none;width:min(240px,46vw);height:10px;background:#333;border-radius:2px;overflow:hidden}
+.pbar .tr i{display:block;height:100%;width:0;background:#3ddc84;transition:width .9s ease}
+.pbar em{font-style:normal;color:#3ddc84}
+
+/* agent section: terminal + prompt card */
+.agent{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.agent{grid-template-columns:1fr}}
+.pcard{background:#fff;color:#1a1a1a;border-radius:10px;overflow:hidden;box-shadow:0 24px 50px -26px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.06)}
+.pcard header{background:#c8102e;color:#fff;display:flex;justify-content:space-between;gap:10px;padding:10px 16px;font:700 12.5px var(--mono)}
+.pcard header span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard .body{padding:18px 18px 16px}
+.pcard h3{margin:0;font-size:21px;letter-spacing:-.01em}
+.pcard .tag{font:700 11px var(--mono);letter-spacing:.2em;color:#c8102e;margin:4px 0 12px}
+.pcard p{font-size:13.5px;line-height:1.55;margin:0 0 14px;text-align:justify;hyphens:auto;color:#333}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid transparent;
+  font-weight:700;font-size:15px;background:#151515;color:#fff;text-decoration:none}
+.btn:hover{filter:brightness(1.15)}
+.btn.ghost{background:transparent;color:inherit;border-color:currentColor}
+.btn.small{min-height:40px;font-size:14px;padding:0 14px}
+.pcard .btn{width:100%}
+.pcard .ptxt{white-space:pre-line;font:12.5px/1.6 var(--mono);color:#2b2b2b;max-height:360px;overflow:auto;margin:0 0 14px;background:#f6f6f4;padding:12px 14px;border-radius:6px}
+.cv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
+.cv article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.cv h3{margin:0 0 8px;font-size:16px}
+.cv p{margin:0 0 12px;font-size:15.5px}
+@media(max-width:760px){.cv{grid-template-columns:1fr}}
+
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+.sec-h h2{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.sec-h p{margin:0;color:var(--muted);max-width:560px}
+.note{font-size:13px;color:var(--muted);margin-top:12px}
+
+/* inputs */
+input[type=number],input[type=text],textarea,select{font:16px var(--sans);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{font:14px/1.5 var(--mono);min-height:180px;resize:vertical}
+label{font-size:14px;font-weight:600}
+
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+
+footer.foot{padding:28px max(5vw,16px) 40px;color:var(--muted);font-size:13px;text-align:center;border-top:1px solid var(--line)}
+footer.foot a{font-weight:600}
+
+/* robot animations */
+.robot .bulb{animation:pulse 1.4s ease-in-out infinite}
+.robot .bob{animation:bob 1.8s steps(1) infinite}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes bob{50%{transform:translateY(-1px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}
+  .win-bar .t{left:72px;right:12px;text-align:right}}
+
+/* ---------- portfolio-risk-engine additions: dashboard panels, charts, tooltips ---------- */
+.cs{background:#0e0f11;font:13px/1.45 var(--mono);color:#d8d8dc;padding:16px clamp(10px,2vw,20px) 18px}
+.cs-h{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:2px 2px 14px}
+.cs-h b{color:#f0a04b;font-weight:700;letter-spacing:.04em}.cs-h span{color:#fff;letter-spacing:.04em}
+.cs-h .live{margin-left:auto;color:#3ddc84;font-style:normal}.cs-h .live::before{content:"● "}.cs-h .q{color:#8b8b90;font-style:normal}
+.panel{border:1px solid #2a2b30;background:#121317;border-radius:3px;padding:12px 14px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpis .panel small{display:block;color:#8b8b90;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
+.kpis .panel strong{display:block;font-size:clamp(24px,3.2vw,36px);font-weight:500;line-height:1.2;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpis .panel em{display:block;font-style:normal;color:#8b8b90;font-size:12px;margin-top:2px}
+.cs-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.cs-grid.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ptl{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;color:#f0a04b;font-size:12px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px}
+.ptl .lg{margin-left:auto;display:flex;gap:6px 14px;flex-wrap:wrap;color:#cfd0d4}.ptl .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.ptl .lg i.ln{height:2px;vertical-align:3px}
+.cs .fig{min-height:240px}.cs .fig.sm{min-height:120px}.cs .fig.lg{min-height:300px}
+.cs table{width:100%;border-collapse:collapse}
+.cs th{color:#8b8b90;font-weight:400;font-size:11.5px;text-align:left;padding:8px 8px;letter-spacing:.05em;text-transform:uppercase}
+.cs td{padding:7px 8px;border-top:1px solid #1f2024}
+.cs td.r,.cs th.r{text-align:right;font-variant-numeric:tabular-nums}
+.cs td:first-child{color:#f0a04b}
+.gR{color:#3ddc84}.gH{color:#f5c84b}.gL{color:#ff5c7a}.gN{color:#8b8b90}.gC{color:#57e3f0}
+.fig svg text{font:11px var(--mono);fill:#8b8b90}
+.fig .grid{stroke:#24262b}.fig .zero{stroke:#4a4c53}
+.fig .xh{stroke:#8b8b90;stroke-dasharray:3 3}
+.tip{position:fixed;z-index:99;display:none;pointer-events:none;background:#1c1d22;color:#ececec;border:1px solid #34363d;border-radius:8px;padding:8px 10px;font:12.5px/1.5 var(--mono);box-shadow:0 12px 30px -10px rgba(0,0,0,.7);max-width:280px}
+.tip b{color:#fff}.tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.hbar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:4px 12px;align-items:center;font-size:12.5px}
+.hbar .nm{color:#cfd0d4}.hbar .tr{height:14px;position:relative}.hbar .tr i{position:absolute;top:0;bottom:0;border-radius:0 4px 4px 0}
+.hbar .vl{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.heat{display:grid;gap:2px;font-size:12px}
+.heat div{display:grid;place-items:center;min-height:38px;border-radius:3px;font-variant-numeric:tabular-nums}
+.heat .h{color:#8b8b90;background:none;font-size:11px;text-transform:uppercase;letter-spacing:.04em;text-align:center}
+.find{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.find article{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.find .big{font:500 clamp(30px,4vw,42px)/1.1 var(--mono);letter-spacing:-.02em;margin-bottom:8px;font-variant-numeric:tabular-nums}
+.find h3{margin:0 0 6px;font-size:18px;letter-spacing:-.01em}
+.find p{margin:0;color:var(--muted);font-size:15.5px;text-wrap:pretty}
+@media(max-width:760px){.find{grid-template-columns:1fr}}
+.meth{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.meth div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.meth b{display:block;margin-bottom:4px}.meth p{margin:0;color:var(--muted);font-size:14.5px}
+@media(max-width:900px){.meth{grid-template-columns:1fr}}
+.src{columns:2;gap:24px;padding-left:18px;color:var(--muted);font-size:14.5px}.src li{margin-bottom:6px;break-inside:avoid}
+@media(max-width:700px){.src{columns:1}}
+@media(max-width:860px){.cs-grid,.cs-grid.even{grid-template-columns:1fr}}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.hero{padding-top:clamp(22px,3.5vw,44px);padding-bottom:clamp(30px,4vw,56px)}
+.hero .win{max-width:1000px;margin:0 auto}
+.hero .welcome .l .robot{width:min(150px,46%);cursor:pointer}
+.hero .caption{margin:34px auto 0}
+.stage{position:relative;overflow:hidden;background:#09090d;color:#f3f3f3;padding:clamp(44px,6vw,90px) max(5vw,16px) clamp(56px,7vw,100px)}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(40% 55% at 18% 60%,rgba(224,37,58,.28),transparent 70%),radial-gradient(40% 55% at 50% 35%,rgba(59,91,255,.30),transparent 70%),radial-gradient(40% 55% at 84% 65%,rgba(255,196,0,.22),transparent 70%)}
+.stage h2{position:relative;text-align:center;margin:0 auto 8px;font-size:clamp(30px,4.4vw,48px);line-height:1.08;letter-spacing:-.025em;max-width:820px;text-wrap:balance}
+.stage .sub{position:relative;text-align:center;color:#a3a3ad;max-width:620px;margin:0 auto clamp(34px,5vw,64px);font-size:17px}
+.cards{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,28px);max-width:1080px;margin:0 auto;perspective:1400px}
+.pc{--a:#e0253a;--b:#9e0f22;--fg:#fff;position:relative;display:flex;flex-direction:column;gap:12px;text-decoration:none;color:var(--fg);
+  border-radius:26px;padding:22px 22px 20px;min-height:480px;background:linear-gradient(155deg,var(--a) 0%,var(--b) 100%);
+  box-shadow:0 40px 70px -30px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.12) inset,0 2px 0 rgba(255,255,255,.35) inset;
+  transform:rotate(var(--r,0deg)) translateY(var(--y,0px));transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s;overflow:hidden}
+.pc::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,0) 38%,rgba(255,255,255,0) 70%,rgba(255,255,255,.12) 100%)}
+.pc:hover,.pc:focus-visible{transform:rotate(0) translateY(-14px) scale(1.02)}
+.pc.c1{--r:-3deg;--y:10px}.pc.c2{--a:#4462ff;--b:#1d2fb8;--r:0deg;--y:-8px}.pc.c3{--a:#ffd84a;--b:#f0a200;--fg:#16130a;--r:3deg;--y:10px}
+.pc .n{font-weight:800;font-size:96px;line-height:.9;letter-spacing:-.05em;text-shadow:0 6px 0 rgba(0,0,0,.18),0 14px 24px rgba(0,0,0,.25)}
+.pc h3{margin:0;font:700 24px/1.1 var(--mono);letter-spacing:-.02em}
+.pc .q{margin:0;font-size:17px;font-weight:700;line-height:1.3}
+.pc p{margin:0;font-size:15px;line-height:1.5;opacity:.9}
+.pc .pv{margin-top:auto;border-radius:14px;background:#111216;padding:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.pc .pv svg{display:block;width:100%;height:auto}
+.pc .go{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px;padding-top:4px}
+.pc .go span:last-child{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.2);transition:transform .3s}
+.pc.c3 .go span:last-child{background:rgba(0,0,0,.12)}
+.pc:hover .go span:last-child{transform:translateX(4px)}
+.pc ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.pc li{font-size:12.5px;font-weight:600;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.16)}
+.pc.c3 li{background:rgba(0,0,0,.09)}
+@media(max-width:980px){.cards{grid-template-columns:1fr;max-width:480px}.pc{--r:0deg!important;--y:0px!important;min-height:0}}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:1100px;margin:0 auto}
+.how div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.how b{display:block;font-size:17px;margin-bottom:4px}
+.how p{margin:0;color:var(--muted);font-size:15px}
+@media(max-width:760px){.how{grid-template-columns:1fr}}
+</style></head><body>
+<header class="topbar"><a class="brand" href="../" aria-label="Finance projekty – úvod"><span class="brand-bot"></span>finance projekty</a><nav class="nav" aria-label="Projekty"><a href="../skilly/" aria-current=page><b>1</b>Finanční skilly</a><a href="../"><b>2</b>Riziko portfolia</a><a href="../nemovitosti/"><b>3</b>Investiční byt</a></nav></header>
+<main>
+<section class="band hero">
+  <div class="win reveal in"><div class="win-bar"><i></i><i></i><i></i><span class="t">claude — student@mbp: ~/finance-skills</span></div>
+    <div class="term" id="hub"></div></div>
+  <p class="caption">Tři <span class="hl">skilly,</span> <span class="k">se kterými Claude počítá jako finanční analytik</span></p>
+</section>
+
+<section class="stage" aria-labelledby="pick">
+  <h2 id="pick">Claude místo hádání z paměti spočítá odpověď v Pythonu</h2>
+  <p class="sub">Každý skill je jeden soubor <code>SKILL.md</code>. Claude si ho sám načte, když se otázka hodí, stáhne data a odpoví česky. Klikni na kartu a uvidíš celý návod.</p>
+  <div class="cards">
+    <a class="pc c1" href="https://github.com/dv7kjkk6kd-star/portfolio-risk-engine/blob/main/.claude/skills/company-valuation/SKILL.md">
+      <span class="n">1</span><h3>company-valuation</h3>
+      <p class="q">Kolik má firma hodnotu? Je akcie drahá, nebo levná?</p>
+      <p>Férová cena akcie třemi metodami, které se pak zprůměrují.</p>
+      <ul><li>DCF</li><li>WACC</li><li>EV/EBITDA</li><li>SOTP</li><li>bull / bear</li></ul>
+      <div class="pv"><svg viewBox="0 0 260 110" aria-hidden="true"><g fill="#ff6b7d"><rect x="12" y="62" width="26" height="38" rx="3"/><rect x="48" y="52" width="26" height="48" rx="3"/><rect x="84" y="44" width="26" height="56" rx="3"/><rect x="120" y="36" width="26" height="64" rx="3"/><rect x="156" y="30" width="26" height="70" rx="3"/></g><rect x="198" y="12" width="48" height="88" rx="3" fill="#ffd84a"/><text x="222" y="58" fill="#16130a" font-family="monospace" font-size="11" text-anchor="middle">TV</text><path d="M8,104 H252" stroke="#3a3b42"/></svg></div>
+      <div class="go"><span>Otevřít SKILL.md</span><span>→</span></div>
+    </a>
+    <a class="pc c2" href="https://github.com/dv7kjkk6kd-star/portfolio-risk-engine/blob/main/.claude/skills/forward-risk/SKILL.md">
+      <span class="n">2</span><h3>forward-risk</h3>
+      <p class="q">Kolik můžu na portfoliu ztratit?</p>
+      <p>VaR, Expected Shortfall a stress testy. Plnou verzi najdeš v projektu Riziko portfolia.</p>
+      <ul><li>VaR</li><li>Expected Shortfall</li><li>Monte Carlo</li><li>stress testy</li></ul>
+      <div class="pv"><svg viewBox="0 0 260 110" aria-hidden="true"><path d="M10,100 C60,100 80,96 100,70 S130,8 150,10 S190,70 210,92 S240,100 250,100" fill="#2a3bb8" stroke="#8fa0ff" stroke-width="2"/><path d="M60,10 V104" stroke="#ff5c7a" stroke-width="2" stroke-dasharray="4 4"/><text x="66" y="22" fill="#ff5c7a" font-family="monospace" font-size="11">VaR 99 %</text></svg></div>
+      <div class="go"><span>Otevřít SKILL.md</span><span>→</span></div>
+    </a>
+    <a class="pc c3" href="https://github.com/dv7kjkk6kd-star/portfolio-risk-engine/blob/main/.claude/skills/diversification/SKILL.md">
+      <span class="n">3</span><h3>diversification</h3>
+      <p class="q">Je moje portfolio opravdu rozložené?</p>
+      <p>Korelace, efektivní hranice a kolik rizika nese která pozice.</p>
+      <ul><li>korelace</li><li>efektivní hranice</li><li>min. rozptyl</li><li>příspěvky k riziku</li></ul>
+      <div class="pv"><svg viewBox="0 0 260 110" aria-hidden="true"><path d="M30,100 C40,50 90,22 240,12" fill="none" stroke="#ffd84a" stroke-width="2.5"/><g fill="#8b8b90"><circle cx="70" cy="80" r="4"/><circle cx="110" cy="70" r="4"/><circle cx="150" cy="58" r="4"/><circle cx="120" cy="88" r="4"/><circle cx="190" cy="60" r="4"/><circle cx="90" cy="96" r="4"/></g><circle cx="44" cy="62" r="6" fill="#ffd84a" stroke="#111216" stroke-width="2"/></svg></div>
+      <div class="go"><span>Otevřít SKILL.md</span><span>→</span></div>
+    </a>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="how">
+  <div class="sec-h" style="max-width:1100px;margin:0 auto 16px"><h2 id="how">Jak je použít</h2><p>Funguje v Claude Code i v Claudovi na webu.</p></div>
+  <div class="how">
+    <div><b>1 · Zkopíruj složku</b><p>Složku skillu dej do <code>.claude/skills/</code> ve svém projektu, nebo ji nahraj jako skill v nastavení Clauda.</p></div>
+    <div><b>2 · Zeptej se normálně</b><p>Nemusíš skill jmenovat. Claude ho sám načte, když otázka sedí na jeho popis.</p></div>
+    <div><b>3 · Dostaneš výpočet</b><p>Claude stáhne ceny nebo výkazy, spočítá to v Pythonu a řekne, z jakých dat a předpokladů vycházel.</p></div>
+  </div>
+  <div class="agent" style="max-width:1100px;margin:26px auto 0">
+    <div class="pcard"><header><span>PROMPTY</span><span>zkus je v Claudovi</span></header><div class="body">
+      <h3>Ukázkové otázky</h3><div class="tag">COMPANY-VALUATION · FORWARD-RISK · DIVERSIFICATION</div>
+      <p class="ptxt" id="pt">Kolik má hodnotu ČEZ? Udělej DCF a citlivostní tabulku.
+Kolik může moje portfolio za milion korun ztratit za špatný měsíc?
+Je SPY, VGK a zlato opravdu diverzifikované? Ukaž korelace.</p>
+      <button class="btn" type="button" id="cpy">Zkopírovat</button></div></div>
+    <div class="cv" style="margin:0;grid-template-columns:1fr"><article><h3>Odkud skilly jsou</h3><p>Upravené ze dvou sbírek pod licencí MIT: <a href="https://github.com/himself65/finance-skills">himself65/finance-skills</a> a <a href="https://github.com/joellewis/finance_skills">joellewis/finance_skills</a>. Přeložené popisy a pravidla: počítat v kódu, uvádět období dat a odpovídat jazykem uživatele.</p></article>
+      <article><h3>Navazující projekty</h3><p><a href="../">Riziko portfolia</a> je plná verze skillu forward-risk s backtestem. <a href="../nemovitosti/">Investiční byt</a> používá stejný přístup na nemovitosti.</p></article></div>
+  </div>
+</section>
+</main>
+<footer class="foot">Nejde o investiční doporučení · klikni na robota, zamává ti</footer>
+<script>
+/* ---------- shared helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(v,d=0)=>Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=(v,d=0)=>(v<0?'−':'')+'$'+nf(Math.abs(v),d);
+const sgn=(v,d=1,suf='')=>{if(Math.abs(v)<.5*10**-d)v=0;return(v>0?'+':v<0?'−':'')+nf(Math.abs(v),d)+suf};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fig(el,draw){const go=()=>{const W=el.clientWidth,H=el.clientHeight;if(W&&H)draw(W,H)};const ro=new ResizeObserver(go);ro.observe(el);return go}
+function onVisible(el,cb,th=.25){if(!el)return;const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){cb();io.disconnect()}},{threshold:th});io.observe(el)}
+function countUp(el,to,o={}){const{dec=0,dur=1200,pre='',suf=''}=o;if(reduce){el.textContent=pre+nf(to,dec)+suf;return}
+  const t0=performance.now();const tick=t=>{const k=Math.min(1,(t-t0)/dur),e=1-(1-k)**3;el.textContent=pre+nf(to*e,dec)+suf;if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+function rng(seed){let s=seed%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647,(s-1)/2147483646)}
+function smooth(p){if(p.length<2)return'';let d=`M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;
+  d+=`C${(b[0]+(c[0]-a[0])/6).toFixed(1)},${(b[1]+(c[1]-a[1])/6).toFixed(1)} ${(c[0]-(e[0]-b[0])/6).toFixed(1)},${(c[1]-(e[1]-b[1])/6).toFixed(1)} ${c[0].toFixed(1)},${c[1].toFixed(1)}`}return d}
+const line=p=>p.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+','+q[1].toFixed(1)).join('');
+async function copyText(btn,text){const old=btn.textContent;try{await navigator.clipboard.writeText(text);btn.textContent='✓ Zkopírováno'}catch(e){btn.textContent='Označ text a zkopíruj ručně'}setTimeout(()=>btn.textContent=old,1800)}
+
+/* ---------- the pixel robot (original design) ---------- */
+const ROBOT_MAP=[
+'.......BB.......','.......BB.......','.......SS.......','...HHHHHHHHHH...','..HHHHHHHHHHHh..',
+'.KHVVVVVVVVVVhK.','.KHVVVVVVVVVVhK.','.KHVVVVVVVVVVhK.','..HVVVVVVVVVVh..','..HHHHHHHHHHHh..',
+'..HHHMmMmMmHHh..','...HHHHHHHHhh...','......NNNN......','...TTTTTTTTTt...','..TTTTTTTTTTTt..',
+'..TTCCCCTTGTTt..','..TTCCCCTTrTTt..','..TTTTTTTTTTTt..','...TTTTTTTTTt...','....LL....LL....','...FFF....FFF...'];
+const ROBOT_COL={B:'#ff4d6d',S:'#9aa3ad',H:'#f5a524',h:'#c97f12',K:'#9aa3ad',V:'#17191d',M:'#3a2608',m:'#8a5d16',N:'#9aa3ad',
+  T:'#f5a524',t:'#c97f12',C:'#57f0ff',G:'#3ddc84',r:'#ff4d6d',L:'#9aa3ad',F:'#5d636b',A:'#c97f12'};
+function robotSVG(cls=''){
+  const px=(x,y,c)=>`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"/>`;
+  let body='',bulb='';
+  ROBOT_MAP.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch==='.')return;if(ch==='B')bulb+=px(x,y,ROBOT_COL.B);else body+=px(x,y,ROBOT_COL[ch])}));
+  const arm=pts=>pts.map(([x,y],i)=>px(x,y,i===pts.length-1?'#5d636b':ROBOT_COL.A)).join('');
+  const eyesO=[[4,6],[5,6],[4,7],[5,7],[10,6],[11,6],[10,7],[11,7]].map(([x,y])=>px(x,y,'#57f0ff')).join('')+px(4,6,'#c9fbff')+px(10,6,'#c9fbff');
+  const eyesC=[[4,7],[5,7],[10,7],[11,7]].map(([x,y])=>px(x,y,'#57f0ff')).join('');
+  return `<svg class="robot ${cls}" viewBox="-0.5 -0.5 17 22" shape-rendering="crispEdges" role="img" aria-label="Pixelový robot"><g class="bob"><g class="bulb">${bulb}</g>${body}`+
+    `<g class="arm-l">${arm([[1,14],[0,15],[0,16],[0,17]])}</g><g class="arm-r">${arm([[14,14],[15,15],[15,16],[15,17]])}</g>`+
+    `<g class="arm-w" style="display:none">${arm([[14,14],[15,13],[15,12],[15,11]])}</g>`+
+    `<g class="eyes"><g class="eo">${eyesO}</g><g class="ec" style="display:none">${eyesC}</g></g></g></svg>`}
+function wakeRobots(){
+  const bots=$$('svg.robot');
+  bots.forEach(svg=>{
+    const eo=$('.eo',svg),ec=$('.ec',svg),aw=$('.arm-w',svg),ar=$('.arm-r',svg);
+    const blink=()=>{eo.style.display='none';ec.style.display='';setTimeout(()=>{eo.style.display='';ec.style.display='none'},140);setTimeout(blink,2600+Math.random()*3200)};
+    if(!reduce)setTimeout(blink,1200+Math.random()*2000);
+    svg.wave=()=>{if(svg.waving)return;svg.waving=1;let n=0;const f=()=>{const up=n%2===0;aw.style.display=up?'':'none';ar.style.display=up?'none':'';if(++n<6)setTimeout(f,220);else svg.waving=0};f()};
+    svg.addEventListener('click',()=>svg.wave());
+  });
+  window.addEventListener('pointermove',e=>{for(const svg of bots){const r=svg.getBoundingClientRect();if(!r.width)continue;
+    const dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height*.33),d=Math.hypot(dx,dy)||1;
+    const mx=d<r.width*.4?0:Math.round(dx/d*1.4),my=d<r.width*.4?0:Math.round(dy/d*1.2);
+    $('.eyes',svg).setAttribute('transform',`translate(${clamp(mx,-1,1)} ${clamp(my,-1,1)})`)}},{passive:true});
+}
+
+/* ---------- terminal welcome box + agent run ---------- */
+function welcomeBox(o){
+  const act=o.activity.map(([t,s])=>`<div class="row"><span>${t}</span><span>${s}</span></div>`).join('');
+  const nws=o.news.map(s=>`<div>${s}</div>`).join('');
+  return `<div class="welcome"><span class="lbl">finance projekty</span>
+    <div class="l"><b>${o.hello}</b>${robotSVG(o.cls||'')}<small>${o.meta}<br>${o.path}</small></div>
+    <div class="r"><h4>Nedávná aktivita</h4><div>${act}<div class="dim">… /resume pro víc</div></div>
+    <h4>${o.newsTitle||'Co je nového'}</h4><div>${nws}</div></div></div>`}
+function agentRun(el,cfg){
+  el.innerHTML=welcomeBox(cfg.box)+`<div class="tline"><span class="p">&gt;</span> <span class="typed"></span><span class="cursor"></span></div><div class="steps"></div>`;
+  const typed=$('.typed',el),steps=$('.steps',el),cur=$('.cursor',el);
+  let run=0;
+  const play=()=>{const id=++run;typed.textContent='';steps.innerHTML='';cur.style.display='';
+    let i=0;const txt=cfg.prompt;
+    const type=()=>{if(id!==run)return;i=Math.min(txt.length,i+(reduce?txt.length:3));typed.textContent=txt.slice(0,i);if(i<txt.length)setTimeout(type,14);else{cur.style.display='none';setTimeout(()=>next(0),400)}};
+    const next=k=>{if(id!==run||k>=cfg.steps.length){cfg.onDone&&id===run&&cfg.onDone();return}
+      const s=cfg.steps[k];const d=document.createElement('div');d.className='step';
+      d.innerHTML=`<div>${s.t}${s.bar?`<div class="pbar"><span class="tr"><i></i></span><em>${s.bar[0]}</em><span style="color:#8e8e92">${s.bar[1]}</span></div>`:''}${s.sub?`<span class="sub">└ ${s.sub}</span>`:''}</div>`;
+      steps.appendChild(d);requestAnimationFrame(()=>{d.classList.add('on');const b=$('.tr i',d);if(b)setTimeout(()=>b.style.width='100%',60)});
+      setTimeout(()=>{d.classList.add('done');next(k+1)},reduce?0:(s.bar?1200:700))};
+    type()};
+  onVisible(el,play,.35);
+  return play;
+}
+function setupReveal(){const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}},{threshold:.12});$$('.reveal').forEach(n=>io.observe(n))}
+
+/* label stacked table cells for narrow screens */
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
+
+/* ---------- portfolio-risk-engine additions: Czech number formats, tooltips, line/bar charts ---------- */
+const CZ=(v,d=0)=>Number(v).toLocaleString('cs-CZ',{minimumFractionDigits:d,maximumFractionDigits:d});
+const minus=(v,s)=>(v<0?'−':'')+s;
+const kc=(v,d=0)=>minus(v,CZ(Math.abs(v),d))+' Kč';
+const pct=(v,d=1)=>minus(v,CZ(Math.abs(v),d))+' %';
+const czDate=s=>{const[y,m,d]=s.split('-');return `${+d}. ${+m}. ${y}`};
+function countCZ(el,to,suf='',dec=0){const f=x=>minus(x,CZ(Math.abs(x),dec))+suf;if(reduce){el.textContent=f(to);return}
+  const t0=performance.now(),tick=t=>{const k=Math.min(1,(t-t0)/1200);el.textContent=f(to*(1-(1-k)**3));if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+function tipEl(){let t=$('#tip');if(!t){t=document.createElement('div');t.id='tip';t.className='tip';t.setAttribute('role','status');document.body.appendChild(t)}return t}
+function showTip(html,e){const t=tipEl();t.innerHTML=html;t.style.display='block';
+  const x=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8),y=e.clientY+16+t.offsetHeight>innerHeight?e.clientY-t.offsetHeight-12:e.clientY+16;t.style.left=x+'px';t.style.top=y+'px'}
+function hideTip(){tipEl().style.display='none'}
+function niceTicks(lo,hi,n=4){const span=hi-lo||1,step0=span/n,p=10**Math.floor(Math.log10(step0)),step=[1,2,2.5,5,10].map(k=>k*p).find(s=>s>=step0);
+  const out=[];for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9;v+=step)out.push(+v.toFixed(10));return out}
+/* plot(el,{n, series:[{v,c,w,area,dash}], bars:[{v,c}], yfmt, xlab:i=>label|'' , xticks:[i...], dots:[{i,v,c}], hover:i=>html, lo, hi})
+   one y-axis only; bars are drawn per index from zero */
+function plot(el,o){
+  return fig(el,(W,H)=>{
+    const L=o.left??58,R=12,T=10,B=24,n=o.n;
+    const vals=[...(o.series||[]).flatMap(s=>s.v),...(o.bars||[]).flatMap(b=>b.v),...(o.zero?[0]:[])].filter(v=>v!=null);
+    let lo=o.lo??Math.min(...vals),hi=o.hi??Math.max(...vals);const pad=(hi-lo)*.06;lo-=o.lo!=null?0:pad;hi+=o.hi!=null?0:pad;
+    const X=i=>L+(n<2?0:(W-L-R)*i/(n-1)),Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo||1));
+    const bw=o.bars?Math.max(2,(W-L-R)/n*.36):0;
+    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label||'')}">`;
+    for(const t of niceTicks(lo,hi,o.yt||4))s+=`<line class="${t===0?'zero':'grid'}" x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${o.yfmt(t)}</text>`;
+    for(const i of o.xticks||[])s+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${o.xlab(i)}</text>`;
+    (o.bars||[]).forEach((b,k)=>b.v.forEach((v,i)=>{if(v==null)return;const x=X(i)+(k-(o.bars.length-1)/2)*(bw+2)-bw/2,y0=Y(0),y=Y(v),h=Math.abs(y-y0),r=Math.min(4,h,bw/2);
+      s+=v>=0?`<path d="M${x},${y0}V${y+r}Q${x},${y} ${x+r},${y}H${x+bw-r}Q${x+bw},${y} ${x+bw},${y+r}V${y0}Z" fill="${b.c}"/>`
+              :`<path d="M${x},${y0}V${y-r}Q${x},${y} ${x+r},${y}H${x+bw-r}Q${x+bw},${y} ${x+bw},${y-r}V${y0}Z" fill="${b.c}"/>`}));
+    for(const sr of o.series||[]){const p=sr.v.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);
+      if(sr.area!=null)s+=`<path d="${line(p)}L${p.at(-1)[0]},${Y(sr.area)}L${p[0][0]},${Y(sr.area)}Z" fill="${sr.c}" opacity=".18"/>`;
+      s+=`<path d="${line(p)}" fill="none" stroke="${sr.c}" stroke-width="${sr.w||2}" stroke-linejoin="round"${sr.dash?' stroke-dasharray="5 4"':''}/>`;
+      if(sr.dot)s+=`<circle cx="${p.at(-1)[0]}" cy="${p.at(-1)[1]}" r="4" fill="${sr.c}" stroke="#121317" stroke-width="2"/>`}
+    for(const d of o.dots||[])s+=`<circle cx="${X(d.i)}" cy="${Y(d.v)}" r="${d.r||4}" fill="${d.c}" stroke="#121317" stroke-width="2"/>`;
+    s+=`<line class="xh" y1="${T}" y2="${H-B}" x1="-9" x2="-9"/><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent"/></svg>`;
+    el.innerHTML=s;
+    if(!o.hover)return;
+    const svg=el.firstChild,xh=svg.querySelector('.xh');
+    const at=e=>{const r=svg.getBoundingClientRect();return clamp(Math.round((e.clientX-r.left-L)/((W-L-R)/(n-1||1))),0,n-1)};
+    svg.onpointermove=e=>{const i=at(e);xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));showTip(o.hover(i),e)};
+    svg.onpointerleave=()=>{xh.setAttribute('x1',-9);xh.setAttribute('x2',-9);hideTip()};
+  });
+}
+
+$$('.brand-bot').forEach(n=>n.innerHTML=robotSVG());
+
+agentRun($('#hub'),{
+  box:{hello:'Vítej zpět!',meta:'3 skilly · finance',path:'~/finance-skills',
+    activity:[['dnes','forward-risk: VaR portfolia'],['včera','company-valuation: DCF'],['2 dny','diversification']],
+    newsTitle:'Skilly',news:['company-valuation <span class="dim">ocenění firmy</span>','forward-risk <span class="dim">budoucí ztráty</span>','diversification <span class="dim">rozložení rizika</span>']},
+  prompt:'kolik může moje portfolio za milion korun ztratit za jeden den?',
+  steps:[
+    {t:'Načítám skill <u>forward-risk</u>',sub:'VaR · Expected Shortfall · Monte Carlo'},
+    {t:'Stahuju ceny 6 aktiv a kurz USD/CZK',bar:['1 505 dní','SPY · VGK · ČEZ · KB · AGG · GLD']},
+    {t:'VaR 99 % (historický): <u>20 577 Kč</u>',sub:'normální model jen 16 378 Kč, podceňuje o 20 %'},
+    {t:'Hotovo. Vyber skill níž ↓'}]
+});
+$('#cpy').onclick=()=>copyText($('#cpy'),$('#pt').textContent);
+wakeRobots();setupReveal();
+setTimeout(()=>{const b=$('#hub svg.robot');b&&b.wave()},900);
+</script>
+</body></html>

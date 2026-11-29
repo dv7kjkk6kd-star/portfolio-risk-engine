@@ -92,4 +92,4 @@ Vzdělávací projekt, ne investiční doporučení.
 ## Další projekty v tomto repozitáři
 
 - [Kalkulačka investičního bytu](nemovitosti/README.md) – výnosy, DSCR, IRR a NPV s hypotékou i bez, české zdanění nájmu, stress testy a srovnání s ETF na S&P 500.
-- [Finanční skilly pro Clauda](skilly/index.md) – ocenění firmy, budoucí riziko portfolia a diverzifikace.
+- [Finanční skilly pro Clauda](skilly/) – ocenění firmy, budoucí riziko portfolia a diverzifikace.
