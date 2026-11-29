@@ -34,7 +34,7 @@ v `NEMOVITOSTI.md`. To je další úkol po ověření a nahrání tohoto projekt
 - `portfolio_risk.py` – celý model. `python portfolio_risk.py` (data z `data/ceny.csv`),
   `--source yahoo` stáhne čerstvá data přes yfinance.
 - `test_portfolio_risk.py` – testy proti učebnicovým příkladům (`python -m pytest -q`).
-- `outputs/` – grafy a `results.json`. README je v angličtině a jeho čísla
+- `outputs/` – grafy a `results.json`. README je v češtině (uživatel si to přál) a jeho čísla
   odpovídají `results.json`; po změně modelu README aktualizuj podle nových výsledků.
 - Portfolio: SPY 35 %, VGK 15 %, ČEZ 10 %, Komerční banka 10 %, AGG 20 %, GLD 10 %,
   vše přepočteno na CZK kurzem USD/CZK. Data 2020-12-01 až 2026-11-27.

@@ -1,24 +1,24 @@
 ---
 layout: default
-title: Finance Skills for Claude
+title: Finanční skilly pro Clauda
 ---
 
-# Finance Skills for Claude
+# Finanční skilly pro Clauda
 
-Three skills that turn Claude into a finance analyst: it reads the task, downloads real data and computes the answer in Python instead of guessing from memory. Each skill is a single `SKILL.md` file that Claude loads when a question matches it, and replies in the user's language. Adapted from two MIT-licensed collections, [himself65/finance-skills](https://github.com/himself65/finance-skills) and [joellewis/finance_skills](https://github.com/joellewis/finance_skills).
+Tři skilly, se kterými Claude pracuje jako finanční analytik: přečte zadání, stáhne skutečná data a odpověď spočítá v Pythonu, místo aby hádal z paměti. Každý skill je jeden soubor `SKILL.md`, který si Claude načte, když se otázka hodí, a odpovídá v jazyce uživatele. Upraveno ze dvou sbírek pod licencí MIT: [himself65/finance-skills](https://github.com/himself65/finance-skills) a [joellewis/finance_skills](https://github.com/joellewis/finance_skills).
 
-| Skill | What it answers | Methods |
+| Skill | Na co odpoví | Metody |
 |---|---|---|
-| [company-valuation](https://github.com/{{ site.github.repository_nwo }}/blob/main/.claude/skills/company-valuation/SKILL.md) | What is this company worth? Is the stock over- or undervalued? | DCF (WACC, terminal value), peer multiples (EV/EBITDA, P/E), sum-of-the-parts, sensitivity table, bull / base / bear scenarios |
-| [forward-risk](https://github.com/{{ site.github.repository_nwo }}/blob/main/.claude/skills/forward-risk/SKILL.md) | How much could my portfolio lose? | Value-at-Risk, Expected Shortfall, Monte Carlo, stress tests, risk decomposition by position |
-| [diversification](https://github.com/{{ site.github.repository_nwo }}/blob/main/.claude/skills/diversification/SKILL.md) | Are my holdings really diversified? | Correlations, efficient frontier, minimum-variance portfolio, diversification ratio, risk contributions |
+| [company-valuation](https://github.com/{{ site.github.repository_nwo }}/blob/main/.claude/skills/company-valuation/SKILL.md) | Kolik má firma hodnotu? Je akcie nadhodnocená, nebo podhodnocená? | DCF (WACC, terminální hodnota), srovnání s konkurencí (EV/EBITDA, P/E), součet částí (SOTP), citlivostní tabulka, scénáře bull / base / bear |
+| [forward-risk](https://github.com/{{ site.github.repository_nwo }}/blob/main/.claude/skills/forward-risk/SKILL.md) | Kolik můžu na portfoliu ztratit? | Value-at-Risk, Expected Shortfall, Monte Carlo, stress testy, rozklad rizika podle pozic |
+| [diversification](https://github.com/{{ site.github.repository_nwo }}/blob/main/.claude/skills/diversification/SKILL.md) | Je moje portfolio opravdu diverzifikované? | Korelace, efektivní hranice, portfolio s minimálním rozptylem, diverzifikační poměr, příspěvky k riziku |
 
-The [portfolio risk engine](../) is the full version of the *forward-risk* skill: the same methods built out as a tested Python model with backtesting.
+[Model rizika portfolia](../) je plná verze skillu *forward-risk*: stejné metody rozpracované do otestovaného modelu v Pythonu včetně backtestu.
 
-## How to use them
+## Jak je použít
 
-Copy a skill folder into `.claude/skills/` of your project (Claude Code) or upload it as a skill in Claude, then ask in plain words, for example:
+Zkopíruj složku skillu do `.claude/skills/` ve svém projektu (Claude Code), nebo ho nahraj jako skill v Claudovi, a pak se normálně zeptej, například:
 
-- "What is ČEZ worth? Build a DCF."
-- "How much can my 1 million CZK portfolio lose in a bad month?"
-- "Is SPY, VGK and gold actually diversified?"
+- „Kolik má hodnotu ČEZ? Udělej DCF.“
+- „Kolik může moje portfolio za milion korun ztratit za špatný měsíc?“
+- „Je SPY, VGK a zlato opravdu diverzifikované?“

@@ -271,20 +271,20 @@ def make_charts(port_ret, czk_ret, w, results, bt, comp_share, mc_1y, names):
     fig, (a1, a2) = plt.subplots(2, 1, figsize=(10, 6), sharex=True,
                                  gridspec_kw={"height_ratios": [2, 1]})
     a1.plot(v.index, v / 1e6, color=COL["a"], lw=1.4)
-    style(a1, "Portfolio value (mil. CZK, start 1.0)")
+    style(a1, "Hodnota portfolia (mil. Kč, start 1,0)")
     a2.fill_between(dd.index, dd * 100, 0, color=COL["b"], alpha=0.35, lw=0)
-    style(a2, "Drawdown from peak (%)")
+    style(a2, "Propad od maxima (%)")
     fig.tight_layout(); fig.savefig(OUT / "01_value_drawdown.png", dpi=150); plt.close(fig)
 
     # 2 distribution with VaR lines
     pnl = port_ret.values * PORTFOLIO_VALUE
     fig, ax = plt.subplots(figsize=(10, 4.5))
     ax.hist(pnl / 1000, bins=120, color=COL["a"], alpha=0.55, density=True)
-    for key, c, lab in [("hist_95_1d", COL["d"], "Hist. VaR 95%"),
-                        ("hist_99_1d", COL["b"], "Hist. VaR 99%"),
-                        ("mc_t_99_1d", COL["ink"], "MC Student-t VaR 99%")]:
+    for key, c, lab in [("hist_95_1d", COL["d"], "Historický VaR 95 %"),
+                        ("hist_99_1d", COL["b"], "Historický VaR 99 %"),
+                        ("mc_t_99_1d", COL["ink"], "Monte Carlo Student-t VaR 99 %")]:
         ax.axvline(-results[key]["VaR"] / 1000, color=c, lw=1.8, ls="--", label=lab)
-    style(ax, "Daily P&L distribution (thousand CZK)")
+    style(ax, "Rozdělení denního zisku a ztráty (tis. Kč)")
     ax.legend(frameon=False)
     fig.tight_layout(); fig.savefig(OUT / "02_pnl_distribution.png", dpi=150); plt.close(fig)
 
@@ -298,28 +298,28 @@ def make_charts(port_ret, czk_ret, w, results, bt, comp_share, mc_1y, names):
         for j in range(len(corr)):
             ax.text(j, i, f"{corr.iloc[i, j]:.2f}", ha="center", va="center", fontsize=9,
                     color="white" if abs(corr.iloc[i, j]) > .6 else COL["ink"])
-    ax.set_title("Correlation of daily returns (in CZK)", loc="left", fontweight="bold")
+    ax.set_title("Korelace denních výnosů (v Kč)", loc="left", fontweight="bold")
     fig.colorbar(im, ax=ax, shrink=0.8)
     fig.tight_layout(); fig.savefig(OUT / "03_correlation.png", dpi=150); plt.close(fig)
 
     # 4 weight vs risk share
     fig, ax = plt.subplots(figsize=(10, 4.2))
     x = np.arange(len(w))
-    ax.bar(x - 0.2, w * 100, 0.4, color=COL["muted"], label="Weight %")
-    ax.bar(x + 0.2, comp_share * 100, 0.4, color=COL["b"], label="Share of 99% VaR %")
+    ax.bar(x - 0.2, w * 100, 0.4, color=COL["muted"], label="Váha v kapitálu (%)")
+    ax.bar(x + 0.2, comp_share * 100, 0.4, color=COL["b"], label="Podíl na VaR 99 % (%)")
     ax.set_xticks(x); ax.set_xticklabels(names)
-    style(ax, "Capital weight vs. contribution to risk")
+    style(ax, "Váha v kapitálu vs. podíl na riziku")
     ax.legend(frameon=False)
     fig.tight_layout(); fig.savefig(OUT / "04_risk_contribution.png", dpi=150); plt.close(fig)
 
     # 5 backtest
     fig, ax = plt.subplots(figsize=(10, 4.5))
-    ax.plot(bt.index, bt["ret"] * 100, color=COL["muted"], lw=0.6, label="Daily return")
-    ax.plot(bt.index, -bt["var_hist"] * 100, color=COL["b"], lw=1.4, label="-VaR 99% (historical, 250d)")
+    ax.plot(bt.index, bt["ret"] * 100, color=COL["muted"], lw=0.6, label="Denní výnos")
+    ax.plot(bt.index, -bt["var_hist"] * 100, color=COL["b"], lw=1.4, label="−VaR 99 % (historický, 250 dní)")
     hits = bt["ret"] < -bt["var_hist"]
     ax.scatter(bt.index[hits], bt["ret"][hits] * 100, color=COL["b"], s=22, zorder=3,
-               label=f"Exceptions ({int(hits.sum())})")
-    style(ax, "VaR backtest: forecast vs. realised daily return (%)")
+               label=f"Překročení ({int(hits.sum())})")
+    style(ax, "Backtest VaR: předpověď vs. skutečný denní výnos (%)")
     ax.legend(frameon=False, loc="lower left")
     fig.tight_layout(); fig.savefig(OUT / "05_backtest.png", dpi=150); plt.close(fig)
 
@@ -329,8 +329,9 @@ def make_charts(port_ret, czk_ret, w, results, bt, comp_share, mc_1y, names):
     ax.hist(end_val / 1e6, bins=120, color=COL["c"], alpha=0.6, density=True)
     for q, c in [(0.05, COL["b"]), (0.5, COL["ink"]), (0.95, COL["c"])]:
         ax.axvline(np.quantile(end_val, q) / 1e6, color=c, ls="--", lw=1.6,
-                   label=f"{int(q*100)}th pct: {np.quantile(end_val, q)/1e6:.2f} mil.")
-    style(ax, "Portfolio value in 1 year, Monte Carlo Student-t (mil. CZK)")
+                   label=f"{int(q*100)}. percentil: "
+                         + f"{np.quantile(end_val, q)/1e6:.2f} mil.".replace(".", ",", 1))
+    style(ax, "Hodnota portfolia za 1 rok, Monte Carlo Student-t (mil. Kč)")
     ax.legend(frameon=False)
     fig.tight_layout(); fig.savefig(OUT / "06_mc_one_year.png", dpi=150); plt.close(fig)
 

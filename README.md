@@ -1,94 +1,95 @@
-# Portfolio Risk Engine — VaR, Expected Shortfall & Stress Testing
+# Model rizika portfolia — VaR, Expected Shortfall a stress testy
 
-How much can a **1,000,000 CZK** multi-asset portfolio lose? This project measures it with four Value-at-Risk methods, checks whether the forecasts would have held up (backtesting with formal statistical tests), and replays historical and hypothetical crises.
+Kolik může ztratit smíšené portfolio za **1 000 000 Kč**? Projekt to měří čtyřmi metodami Value-at-Risk, zpětně ověřuje, jestli by předpovědi obstály (backtest s formálními statistickými testy), a přehrává historické i hypotetické krize.
 
-All figures are in Czech koruna: US-listed ETFs are converted with the daily USD/CZK rate, so currency risk is part of the result.
+Všechna čísla jsou v korunách: ETF obchodovaná v USA jsou přepočtená denním kurzem USD/CZK, takže výsledek zahrnuje i měnové riziko.
 
-**Data:** daily dividend-adjusted prices, 2020-12-01 – 2026-11-27 (1505 trading days), Yahoo Finance.
+**Data:** denní ceny očištěné o dividendy, 1. 12. 2020 – 27. 11. 2026 (1 505 obchodních dní), Yahoo Finance.
 
 ## Portfolio
 
-| Asset | Weight | Annual volatility (CZK) | Component VaR 99% 1-day, parametric zero-mean (CZK) | Share of risk |
+| Aktivum | Váha | Roční volatilita (v Kč) | Příspěvek k VaR 99 %, 1 den, parametrický s nulovým průměrem (Kč) | Podíl na riziku |
 |---|---|---|---|---|
-| US equities (SPY) | 35% | 18.3% | 8 408 | 49.8% |
-| European equities (VGK) | 15% | 17.7% | 3 344 | 19.8% |
-| ČEZ (CEZ.PR) | 10% | 23.5% | 1 074 | 6.3% |
-| Komerční banka (KOMB.PR) | 10% | 22.2% | 1 194 | 7.1% |
-| US bonds (AGG) | 20% | 10.0% | 1 573 | 9.3% |
-| Gold (GLD) | 10% | 19.1% | 1 308 | 7.7% |
+| Americké akcie (SPY) | 35 % | 18,3 % | 8 408 | 49,8 % |
+| Evropské akcie (VGK) | 15 % | 17,7 % | 3 344 | 19,8 % |
+| ČEZ (CEZ.PR) | 10 % | 23,5 % | 1 074 | 6,3 % |
+| Komerční banka (KOMB.PR) | 10 % | 22,2 % | 1 194 | 7,1 % |
+| Americké dluhopisy (AGG) | 20 % | 10,0 % | 1 573 | 9,3 % |
+| Zlato (GLD) | 10 % | 19,1 % | 1 308 | 7,7 % |
 
-Portfolio: annualised return **13.3%**, volatility **11.5%**, maximum drawdown **-10.9%**.
+Portfolio: průměrný roční výnos **13,3 %**, volatilita **11,5 %**, největší propad **−10,9 %**.
 
-## Key findings
+## Hlavní zjištění
 
-1. **Fat tails matter.** At 99%, historical 1-day VaR is **20 577 CZK** while the normal-distribution model gives only **16 378 CZK**. A Student-t Monte Carlo (fitted ν = 3.88) closes most of the gap and matches the historical Expected Shortfall (26 733 vs 26 590 CZK).
-2. **Risk ≠ capital.** US equities are 35% of the money but **50% of the risk**; bonds are 20% of the money but 9% of the risk.
-3. **A 250-day historical VaR is too slow to react.** Over 1255 out-of-sample days it was breached **22×** against 12.6 expected (Kupiec p = 0.015, rejected at 5%). The normal model did worse: 28 breaches (p < 0.001). Breaches did not cluster significantly (Christoffersen p = 0.399). Over the last 250 days the historical model is in the Basel **green** zone, the normal model in the **yellow** zone.
-4. **The koruna is a hidden risk factor.** A 10% stronger CZK alone costs 8%, because 80% of the portfolio is in USD assets.
+1. **Tlusté chvosty jsou důležité.** Historický jednodenní VaR na 99 % je **20 577 Kč**, model s normálním rozdělením dává jen **16 378 Kč**. Monte Carlo se Studentovým t-rozdělením (odhadnuté ν = 3,88) většinu rozdílu dorovná a sedí s historickým Expected Shortfall (26 733 vs. 26 590 Kč).
+2. **Riziko ≠ kapitál.** Americké akcie tvoří 35 % peněz, ale **50 % rizika**; dluhopisy 20 % peněz, ale jen 9 % rizika.
+3. **Historický VaR z 250 dní reaguje příliš pomalu.** Za 1 255 dní mimo vzorek byl překročen **22×**, očekávat se dalo 12,6× (Kupiecův test p = 0,015, zamítnuto na 5 %). Normální model dopadl hůř: 28 překročení (p < 0,001). Překročení se výrazně neshlukovala (Christoffersenův test p = 0,399). Za posledních 250 dní je historický model v basilejské **zelené** zóně, normální ve **žluté**.
+4. **Koruna je skrytý rizikový faktor.** Samotné posílení koruny o 10 % stojí 8 %, protože 80 % portfolia je v dolarových aktivech.
 
-## VaR / Expected Shortfall (CZK, VaR / ES)
+## VaR / Expected Shortfall (Kč, VaR / ES)
 
-| Horizon & confidence | Historical | Parametric (normal) | Monte Carlo normal | Monte Carlo Student-t |
+| Horizont a spolehlivost | Historická simulace | Parametrický (normální) | Monte Carlo normální | Monte Carlo Student-t |
 |---|---|---|---|---|
-| 1 day, 95% | 10 508 / 16 439 | 11 427 / 14 462 | 11 460 / 14 478 | 10 320 / 16 013 |
-| 1 day, 99% | 20 577 / 26 590 | 16 378 / 18 839 | 16 366 / 18 766 | 18 707 / 26 733 |
-| 10 days, 95% | 25 659 / 39 443 | 32 554 / 42 154 | 32 346 / 42 103 | 31 060 / 43 115 |
-| 10 days, 99% | 47 577 / 56 655 | 48 211 / 55 996 | 48 187 / 56 030 | 49 513 / 62 363 |
+| 1 den, 95 % | 10 508 / 16 439 | 11 427 / 14 462 | 11 460 / 14 478 | 10 320 / 16 013 |
+| 1 den, 99 % | 20 577 / 26 590 | 16 378 / 18 839 | 16 366 / 18 766 | 18 707 / 26 733 |
+| 10 dní, 95 % | 25 659 / 39 443 | 32 554 / 42 154 | 32 346 / 42 103 | 31 060 / 43 115 |
+| 10 dní, 99 % | 47 577 / 56 655 | 48 211 / 55 996 | 48 187 / 56 030 | 49 513 / 62 363 |
 
-## Stress tests (P&L on today's weights)
+## Stress testy (zisk/ztráta při dnešních vahách)
 
-| Scenario | Type | P&L (CZK) | P&L (%) |
+| Scénář | Typ | Zisk/ztráta (Kč) | Zisk/ztráta (%) |
 |---|---|---|---|
-| 2022 inflation & rate hikes (3 Jan - 12 Oct 2022) | historical | -90 684 | -9.1% |
-| April 2025 tariff shock (2 - 8 Apr 2025) | historical | -74 838 | -7.5% |
-| Worst day in sample (2025-04-04) | historical | -40 577 | -4.1% |
-| Equity crash (-30%), CZK weakens 5% | hypothetical | -160 950 | -16.1% |
-| Koruna strengthens 10% vs USD | hypothetical | -80 000 | -8.0% |
-| Rates +200 bp | hypothetical | -82 000 | -8.2% |
-| Stagflation | hypothetical | -73 915 | -7.4% |
+| Inflace a růst sazeb 2022 (3. 1. – 12. 10. 2022) | historický | −90 684 | −9,1 % |
+| Celní šok v dubnu 2025 (2. – 8. 4. 2025) | historický | −74 838 | −7,5 % |
+| Nejhorší den ve vzorku (4. 4. 2025) | historický | −40 577 | −4,1 % |
+| Krach akcií (−30 %), koruna oslabí o 5 % | hypotetický | −160 950 | −16,1 % |
+| Koruna posílí vůči dolaru o 10 % | hypotetický | −80 000 | −8,0 % |
+| Sazby +200 bazických bodů | hypotetický | −82 000 | −8,2 % |
+| Stagflace | hypotetický | −73 915 | −7,4 % |
 
-Hypothetical shocks are assumptions stated in `portfolio_risk.py` (`HYPOTHETICAL`), not forecasts.
+Hypotetické šoky jsou předpoklady zapsané v `portfolio_risk.py` (`HYPOTHETICAL`), ne předpovědi.
 
-## One-year Monte Carlo (Student-t)
+## Monte Carlo na jeden rok (Student-t)
 
-5th percentile 939 939 CZK · median 1 135 504 CZK · 95th percentile 1 375 348 CZK · probability of a loss 13%.
+5. percentil 939 939 Kč · medián 1 135 504 Kč · 95. percentil 1 375 348 Kč · pravděpodobnost ztráty 13 %.
 
-## Charts
+## Grafy
 
-![Value and drawdown](outputs/01_value_drawdown.png)
-![P&L distribution](outputs/02_pnl_distribution.png)
-![Correlation](outputs/03_correlation.png)
-![Risk contribution](outputs/04_risk_contribution.png)
+![Hodnota a propad](outputs/01_value_drawdown.png)
+![Rozdělení zisku a ztráty](outputs/02_pnl_distribution.png)
+![Korelace](outputs/03_correlation.png)
+![Podíl na riziku](outputs/04_risk_contribution.png)
 ![Backtest](outputs/05_backtest.png)
-![One-year Monte Carlo](outputs/06_mc_one_year.png)
+![Monte Carlo na jeden rok](outputs/06_mc_one_year.png)
 
-## Methods
+## Metody
 
-- **Historical simulation:** empirical quantile of daily P&L; 10-day uses overlapping compounded returns.
-- **Parametric:** normal distribution with the sample mean vector and covariance matrix; ES from the closed form.
-- **Monte Carlo:** 100,000 scenarios via Cholesky decomposition; the Student-t version scales a multivariate normal by a χ² draw, with degrees of freedom fitted by maximum likelihood.
-- **Component VaR:** Euler allocation, so contributions sum exactly to total VaR.
-- **Backtest:** rolling 250-day window, one-day-ahead 99% VaR; Kupiec proportion-of-failures and Christoffersen independence tests; Basel traffic light.
-- **Tests:** `test_portfolio_risk.py` checks the engine against textbook results (15,545 parametric VaR example, two-asset portfolio VaR, Monte Carlo convergence, Kupiec test).
+- **Historická simulace:** empirický kvantil denních zisků a ztrát; desetidenní horizont z překrývajících se složených výnosů.
+- **Parametrická metoda:** normální rozdělení s výběrovým vektorem průměrů a kovarianční maticí; ES z uzavřeného vzorce.
+- **Monte Carlo:** 100 000 scénářů přes Choleského rozklad; varianta se Studentovým t-rozdělením škáluje vícerozměrné normální rozdělení náhodným číslem z χ², stupně volnosti jsou odhadnuté metodou maximální věrohodnosti.
+- **Příspěvek k VaR:** Eulerova alokace, takže příspěvky dávají v součtu přesně celkový VaR.
+- **Backtest:** klouzavé okno 250 dní, předpověď VaR 99 % na další den; Kupiecův test podílu selhání a Christoffersenův test nezávislosti; basilejský semafor.
+- **Testy:** `test_portfolio_risk.py` ověřuje model na učebnicových příkladech (parametrický VaR 15 545, VaR dvou aktiv, konvergence Monte Carlo, Kupiecův test) a čtení dat z Yahoo.
 
-## Limitations
+## Omezení
 
-- Expected returns come from a strong 2020–2026 sample, so the one-year simulation is optimistic; VaR at short horizons barely depends on them.
-- Yahoo's USD/CZK series is sometimes stale on single days and is stamped at a different time from US closing prices, which adds noise to the CZK returns.
-- Covariances are constant over the sample; an EWMA or GARCH model would react faster (see the backtest).
-- Transaction costs, taxes and rebalancing are ignored.
+- Očekávané výnosy pocházejí ze silného období 2020–2026, takže roční simulace je optimistická; VaR na krátkém horizontu na nich skoro nezávisí.
+- Kurz USD/CZK z Yahoo se občas jednotlivé dny neaktualizuje a je zaznamenaný v jiný čas než závěrečné ceny v USA, což přidává šum do výnosů v korunách.
+- Kovariance jsou za celé období konstantní; model EWMA nebo GARCH by reagoval rychleji (viz backtest).
+- Model nezahrnuje transakční náklady, daně ani rebalancování.
 
-## Run it
+## Jak to spustit
 
 ```bash
 pip install -r requirements.txt
-python portfolio_risk.py                 # bundled data snapshot (data/ceny.csv)
-python portfolio_risk.py --source yahoo  # fresh prices
+python portfolio_risk.py                 # přiložená data (data/ceny.csv)
+python portfolio_risk.py --source yahoo  # čerstvé ceny z Yahoo
 python -m pytest -q
 ```
 
-Educational project, not investment advice.
+Vzdělávací projekt, ne investiční doporučení.
 
-## Also in this repository
+## Další projekty v tomto repozitáři
 
-[`nemovitosti/`](nemovitosti/README.md) – buy-to-let apartment calculator for the Czech Republic (yields, DSCR, IRR/NPV with and without a mortgage, Czech rental tax, stress tests, comparison with an S&P 500 ETF).
+- [Kalkulačka investičního bytu](nemovitosti/README.md) – výnosy, DSCR, IRR a NPV s hypotékou i bez, české zdanění nájmu, stress testy a srovnání s ETF na S&P 500.
+- [Finanční skilly pro Clauda](skilly/index.md) – ocenění firmy, budoucí riziko portfolia a diverzifikace.

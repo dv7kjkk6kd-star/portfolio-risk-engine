@@ -321,24 +321,24 @@ def make_charts(res, unlev, etf, sens):
     # 1 equity over time
     fig, ax = plt.subplots(figsize=(10, 4.5))
     ax.plot(np.r_[0, yrs], np.r_[res["own_cash"], res["equity"]] / 1e6, color=C["a"], lw=2,
-            label="Flat with mortgage: value - loan")
+            label="Byt s hypotékou: hodnota − dluh")
     ax.plot(np.r_[0, yrs], np.r_[unlev["own_cash"], unlev["equity"]] / 1e6, color=C["muted"],
-            lw=1.6, ls="--", label="Flat without mortgage: value")
+            lw=1.6, ls="--", label="Byt bez hypotéky: hodnota")
     ax.plot(np.r_[0, yrs], np.r_[res["own_cash"], etf["value_path"]] / 1e6, color=C["c"], lw=2,
-            label="S&P 500 ETF, same cash flows")
-    ax.bar(np.r_[0], [res["own_cash"] / 1e6], 0.4, color=C["d"], alpha=0.6, label="Own cash in")
-    style_legend(ax, "Equity over time (mil. CZK, before exit costs and taxes)")
+            label="ETF na S&P 500, stejné peněžní toky")
+    ax.bar(np.r_[0], [res["own_cash"] / 1e6], 0.4, color=C["d"], alpha=0.6, label="Vložená hotovost")
+    style_legend(ax, "Vlastní kapitál v čase (mil. Kč, před náklady na prodej a daní)")
     fig.tight_layout(); fig.savefig(OUT / "01_equity.png", dpi=150); plt.close(fig)
 
     # 2 cash flow
     fig, ax = plt.subplots(figsize=(10, 4.5))
     w = 0.38
-    ax.bar(yrs - w / 2, res["noi"] / 1e3, w, color=C["c"], label="Net operating income")
-    ax.bar(yrs + w / 2, -res["debt_service"] / 1e3, w, color=C["b"], alpha=0.7, label="Mortgage payments")
-    ax.plot(yrs, res["cf"] / 1e3, color=C["ink"], marker="o", lw=2, label="Cash flow after tax")
+    ax.bar(yrs - w / 2, res["noi"] / 1e3, w, color=C["c"], label="Čistý provozní příjem")
+    ax.bar(yrs + w / 2, -res["debt_service"] / 1e3, w, color=C["b"], alpha=0.7, label="Splátky hypotéky")
+    ax.plot(yrs, res["cf"] / 1e3, color=C["ink"], marker="o", lw=2, label="Cash flow po dani")
     ax.axhline(0, color=C["muted"], lw=0.8)
     ax.set_xticks(yrs)
-    pr.style(ax, "Yearly cash flow (thousand CZK)")
+    pr.style(ax, "Roční cash flow (tis. Kč)")
     ax.legend(frameon=False, fontsize=9, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.08))
     fig.tight_layout(); fig.savefig(OUT / "02_cash_flow.png", dpi=150); plt.close(fig)
 
@@ -347,14 +347,18 @@ def make_charts(res, unlev, etf, sens):
     v = sens.values * 100
     lim = max(abs(np.nanmin(v)), abs(np.nanmax(v)), 1)
     im = ax.imshow(v, cmap="RdYlGn", vmin=-lim, vmax=lim)
-    ax.set_xticks(range(len(GRID))); ax.set_xticklabels(sens.columns)
-    ax.set_yticks(range(len(GRID))); ax.set_yticklabels(sens.index)
+    ax.set_xticks(range(len(GRID))); ax.set_xticklabels([f"nájem\n{cz_pct(r - 1)}" for r in GRID])
+    ax.set_yticks(range(len(GRID))); ax.set_yticklabels([f"cena {cz_pct(p - 1)}" for p in GRID])
     for i in range(v.shape[0]):
         for j in range(v.shape[1]):
-            ax.text(j, i, f"{v[i, j]:.1f}%", ha="center", va="center", fontsize=9, color=C["ink"])
-    ax.set_title("IRR sensitivity to purchase price and rent", loc="left", fontweight="bold")
+            ax.text(j, i, f"{v[i, j]:.1f} %".replace(".", ","), ha="center", va="center", fontsize=9, color=C["ink"])
+    ax.set_title("Citlivost IRR na kupní cenu a nájem", loc="left", fontweight="bold")
     fig.colorbar(im, ax=ax, shrink=0.8)
     fig.tight_layout(); fig.savefig(OUT / "03_sensitivity.png", dpi=150); plt.close(fig)
+
+
+def cz_pct(x):
+    return f"{x:+.0%}".replace("%", " %").replace("-", "−")
 
 
 def style_legend(ax, title):

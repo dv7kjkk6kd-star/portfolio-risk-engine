@@ -1,4 +1,4 @@
 title: Finance projekty
-description: Finance skills for Claude, a CZK portfolio risk engine and a Czech buy-to-let apartment calculator.
+description: Finanční skilly pro Clauda, model rizika portfolia v korunách a kalkulačka investičního bytu.
 # project notes stay in the repository but get no page of their own
 exclude: [CLAUDE.md, NEMOVITOSTI.md, data, requirements.txt, "*.py", .venv, .pytest_cache]

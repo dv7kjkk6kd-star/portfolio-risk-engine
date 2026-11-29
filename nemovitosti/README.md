@@ -1,116 +1,116 @@
-# Buy-to-Let Apartment Calculator (Czech Republic)
+# Kalkulačka investičního bytu (Česko)
 
-Does a specific rental apartment pay off **on today's numbers**, not on a bet that mortgages get cheaper? This tool takes one flat (`byt.yaml`) and computes yields, cash flow, debt coverage, IRR and NPV with and without a mortgage, Czech rental income tax, stress tests, and a fair comparison with putting the same money into an S&P 500 ETF.
+Vyplatí se konkrétní byt na pronájem **v dnešních číslech**, a ne jen při sázce na levnější hypotéky? Nástroj vezme jeden byt (`byt.yaml`) a spočítá výnosy, cash flow, krytí splátek, IRR a NPV s hypotékou i bez ní, českou daň z nájmu, stress testy a férové srovnání s vložením stejných peněz do ETF na S&P 500.
 
 ```bash
 pip install -r ../requirements.txt
-python kalkulacka.py            # reads byt.yaml, writes outputs/
-python kalkulacka.py my.yaml    # any other flat; missing keys fall back to defaults
-python -m pytest -q             # 10 tests
+python kalkulacka.py            # načte byt.yaml, výsledky zapíše do outputs/
+python kalkulacka.py muj.yaml   # jiný byt; chybějící údaje doplní výchozí hodnoty
+python -m pytest -q             # 10 testů
 ```
 
-## Sample flat: new-build 2+kk, 55 m², Brno
+## Vzorový byt: novostavba 2+kk, 55 m², Brno
 
-Market inputs are taken from current sources (29 Nov 2026), everything else is a stated assumption in `byt.yaml`:
+Tržní údaje jsou z aktuálních zdrojů (29. 11. 2026), ostatní jsou předpoklady uvedené v `byt.yaml`:
 
-| Input | Value | Source |
+| Vstup | Hodnota | Zdroj |
 |---|---|---|
-| Price | 7 953 000 CZK (144 600 CZK/m²) | Average sale price of new flats in Brno, Q2 2026 (Trikaya) |
-| Rent | 23 155 CZK/month (421 CZK/m²) | Deloitte Rent Index, Brno, Q3 2026 |
-| Mortgage | 70 % LTV, 6.03 %, 5-year fixation, 30 years | Swiss Life Hypoindex, November 2026 (5-year fixation); CNB buy-to-let limit LTV 70 % from 1 Apr 2026 |
-| Vacancy | 4.5 % | 95.5 % occupancy, as reported by investor Martin Vohralík |
-| Rent / price growth, inflation | 3 % / 3 % / 2.5 % | Assumption |
-| Horizon | 10 years, then sale (3 % selling costs) | Assumption |
+| Cena | 7 953 000 Kč (144 600 Kč/m²) | Průměrná prodejní cena novostaveb v Brně, 2. čtvrtletí 2026 (Trikaya) |
+| Nájem | 23 155 Kč měsíčně (421 Kč/m²) | Deloitte Rent Index, Brno, 3. čtvrtletí 2026 |
+| Hypotéka | LTV 70 %, 6,03 %, fixace 5 let, 30 let | Swiss Life Hypoindex, listopad 2026 (fixace 5 let); limit ČNB pro investiční hypotéky LTV 70 % od 1. 4. 2026 |
+| Neobsazenost | 4,5 % | Obsazenost 95,5 %, kterou uvádí investor Martin Vohralík |
+| Růst nájmu / ceny, inflace | 3 % / 3 % / 2,5 % | Předpoklad |
+| Horizont | 10 let, pak prodej (náklady na prodej 3 %) | Předpoklad |
 
-## Results
+## Výsledky
 
-| Metric | Value |
+| Ukazatel | Hodnota |
 |---|---|
-| Total cost (price, fees, furnishing) | 8 123 000 CZK |
-| Own cash / mortgage | 2 555 900 / 5 567 100 CZK |
-| Gross yield / net yield | **3.49 % / 2.80 %** |
-| Mortgage payment, year 1 | 33 485 CZK/month |
-| Cash flow after tax, year 1 | **−14 503 CZK/month** (cash-on-cash −6.8 %) |
-| DSCR, year 1 | **0.57** (rent covers 57 % of the mortgage) |
-| IRR with mortgage / without | **4.46 % / 5.32 %** → leverage costs 0.86 pp |
-| NPV at 6 %, with / without mortgage | −428 672 / −450 255 CZK |
-| Rental tax over 10 years | 0 CZK with actual expenses vs 319 411 CZK with the 30 % flat rate |
-| Sale after 10 years | 10 688 167 CZK value, 4 662 595 CZK loan left, tax-exempt |
+| Celkové náklady (cena, poplatky, vybavení) | 8 123 000 Kč |
+| Vlastní hotovost / hypotéka | 2 555 900 / 5 567 100 Kč |
+| Hrubý / čistý výnos | **3,49 % / 2,80 %** |
+| Splátka hypotéky v 1. roce | 33 485 Kč měsíčně |
+| Cash flow po dani v 1. roce | **−14 503 Kč měsíčně** (cash-on-cash −6,8 %) |
+| DSCR v 1. roce | **0,57** (nájem pokryje 57 % splátky) |
+| IRR s hypotékou / bez | **4,46 % / 5,32 %** → páka stojí 0,86 p. b. |
+| NPV při 6 %, s hypotékou / bez | −428 672 / −450 255 Kč |
+| Daň z nájmu za 10 let | 0 Kč se skutečnými výdaji vs. 319 411 Kč s paušálem 30 % |
+| Prodej po 10 letech | hodnota 10 688 167 Kč, zbývá splatit 4 662 595 Kč, osvobozeno od daně |
 
-### Key findings
+### Hlavní zjištění
 
-1. **Negative leverage.** The mortgage costs 6.03 % while the flat earns 5.3 % unlevered, so borrowing *lowers* the return. Leverage only helps when the asset yields more than the debt.
-2. **The flat needs ~14 500 CZK a month from your pocket** in year 1, about 1.4 million CZK over 10 years. Most of the return comes from price growth at exit.
-3. **Same cash flows into an ETF win.** If every koruna put into the flat (2.56 M upfront plus all monthly top-ups) went into an S&P 500 ETF instead, the investor would end with **12.3 M CZK** at the 2020–2026 historical return in CZK (14.3 % p.a., an unusually strong period) or **6.8 M CZK** at a conservative 7 %, against **5.6 M CZK** from the flat.
-4. **Actual expenses beat the 30 % flat rate**: mortgage interest plus depreciation (group 5, 30 years) push the rental profit to zero, saving about 319 000 CZK of tax.
-5. **The exit price is the biggest risk.** A 15 % lower sale price cuts IRR from 4.5 % to 0.6 %; all four stresses together make it negative.
+1. **Záporná finanční páka.** Hypotéka stojí 6,03 %, ale byt bez úvěru vydělává 5,3 %, takže půjčka výnos *snižuje*. Páka pomáhá jen tehdy, když aktivum vynáší víc, než stojí dluh.
+2. **Byt potřebuje v 1. roce ~14 500 Kč měsíčně z vlastní kapsy**, za 10 let zhruba 1,4 milionu Kč. Většina výnosu přichází až z růstu ceny při prodeji.
+3. **Stejné peněžní toky do ETF vycházejí lépe.** Kdyby každá koruna vložená do bytu (2,56 mil. hned plus všechny měsíční doplatky) šla místo toho do ETF na S&P 500, investor by skončil s **12,3 mil. Kč** při historickém výnosu 2020–2026 v korunách (14,3 % ročně, neobvykle silné období), nebo s **6,8 mil. Kč** při konzervativních 7 %, proti **5,6 mil. Kč** z bytu.
+4. **Skutečné výdaje porazí paušál 30 %:** úroky z hypotéky a odpisy (odpisová skupina 5, 30 let) srazí zisk z nájmu na nulu a ušetří asi 319 000 Kč na dani.
+5. **Největší riziko je prodejní cena.** O 15 % nižší cena při prodeji sníží IRR ze 4,5 % na 0,6 %; všechny čtyři stresy najednou ho stáhnou do záporu.
 
-### Stress tests
+### Stress testy
 
-| Scenario | IRR | NPV @ 6 % (CZK) | Cash flow yr 1 (CZK/month) | Worst year (CZK/month) | Min DSCR |
+| Scénář | IRR | NPV při 6 % (Kč) | Cash flow v 1. roce (Kč měsíčně) | Nejhorší rok (Kč měsíčně) | Min. DSCR |
 |---|---|---|---|---|---|
-| Base case | 4.46 % | −428 672 | −14 503 | −14 503 | 0.57 |
-| Rate +2 pp after refixing (year 6) | 3.23 % | −746 148 | −14 503 | −18 039 | 0.55 |
-| Rent −10 % | 3.71 % | −638 380 | −16 603 | −16 603 | 0.50 |
-| 3 months without a tenant (year 1) | 4.25 % | −490 929 | −20 002 | −20 002 | 0.40 |
-| Price −15 % at exit | 0.58 % | −1 297 048 | −14 503 | −14 503 | 0.57 |
-| All four at once | −2.08 % | −1 880 261 | −21 553 | −21 553 | 0.36 |
+| Základní scénář | 4,46 % | −428 672 | −14 503 | −14 503 | 0,57 |
+| Úrok +2 p. b. po refixaci (6. rok) | 3,23 % | −746 148 | −14 503 | −18 039 | 0,55 |
+| Nájem −10 % | 3,71 % | −638 380 | −16 603 | −16 603 | 0,50 |
+| 3 měsíce bez nájemníka (1. rok) | 4,25 % | −490 929 | −20 002 | −20 002 | 0,40 |
+| Cena při prodeji −15 % | 0,58 % | −1 297 048 | −14 503 | −14 503 | 0,57 |
+| Všechny čtyři najednou | −2,08 % | −1 880 261 | −21 553 | −21 553 | 0,36 |
 
-### IRR sensitivity to purchase price and rent
+### Citlivost IRR na kupní cenu a nájem
 
-| | rent −20 % | rent −10 % | rent ±0 | rent +10 % | rent +20 % |
+| | nájem −20 % | nájem −10 % | nájem ±0 | nájem +10 % | nájem +20 % |
 |---|---|---|---|---|---|
-| price −20 % | 4.1 % | 5.1 % | 6.0 % | 7.0 % | 7.9 % |
-| price −10 % | 3.5 % | 4.3 % | 5.1 % | 6.0 % | 6.8 % |
-| price ±0 | 3.0 % | 3.7 % | 4.5 % | 5.2 % | 6.0 % |
-| price +10 % | 2.5 % | 3.2 % | 3.9 % | 4.6 % | 5.3 % |
-| price +20 % | 2.2 % | 2.8 % | 3.4 % | 4.0 % | 4.7 % |
+| cena −20 % | 4,1 % | 5,1 % | 6,0 % | 7,0 % | 7,9 % |
+| cena −10 % | 3,5 % | 4,3 % | 5,1 % | 6,0 % | 6,8 % |
+| cena ±0 | 3,0 % | 3,7 % | 4,5 % | 5,2 % | 6,0 % |
+| cena +10 % | 2,5 % | 3,2 % | 3,9 % | 4,6 % | 5,3 % |
+| cena +20 % | 2,2 % | 2,8 % | 3,4 % | 4,0 % | 4,7 % |
 
-To beat the 6 % discount rate, the flat would need to be bought ~20 % below the Brno average at today's rent, or rented ~20 % above it.
+Aby byt překonal požadovaný výnos 6 %, musel by se při dnešním nájmu koupit asi o 20 % pod brněnským průměrem, nebo pronajímat asi o 20 % dráž.
 
-## Charts
+## Grafy
 
-![Equity over time](outputs/01_equity.png)
+![Vlastní kapitál v čase](outputs/01_equity.png)
 ![Cash flow](outputs/02_cash_flow.png)
-![Sensitivity](outputs/03_sensitivity.png)
+![Citlivost](outputs/03_sensitivity.png)
 
-## Pre-purchase checklist
+## Checklist před koupí
 
-Martin Vohralík's criteria. Mark each item `true` in `byt.yaml` once verified; the tool prints what is still open: technical condition, legal risks, option to change the layout, tax depreciation, financing arranged in advance.
+Kritéria Martina Vohralíka. Každou položku po ověření označ v `byt.yaml` jako `true`; nástroj vypíše, co ještě zbývá: technický stav, právní rizika, možnost změnit dispozici, daňové odpisy, financování připravené předem.
 
-## Method
+## Metoda
 
-- **Mortgage:** monthly annuity; the payment is recalculated over the remaining term when the rate changes at refixing. Optional building-savings loan (`building_savings_loan`).
-- **Cash flow:** rent × (1 − vacancy) minus repair fund, insurance, property tax (growing with inflation), management and maintenance (% of rent), minus mortgage payments and tax.
-- **DSCR** = net operating income / mortgage payments. **Cash-on-cash** = year-1 cash flow after tax / own cash.
-- **IRR / NPV:** −own cash at t0, yearly cash flows, and sale price minus selling costs, remaining loan and sale tax at the horizon.
-- **Leverage effect:** the same flat bought all-cash.
-- **ETF comparison:** the same own cash goes into the ETF and every interim cash flow of the flat is mirrored (top-ups bought, payouts sold), so both strategies give the investor identical cash until the exit; then the final wealth is compared. Return from `../data/ceny.csv` (SPY × USD/CZK, dividends reinvested) minus 0.2 % a year for dividend withholding tax.
+- **Hypotéka:** měsíční anuita; při změně sazby po refixaci se splátka přepočítá na zbývající dobu splatnosti. Volitelně úvěr ze stavebního spoření (`building_savings_loan`).
+- **Cash flow:** nájem × (1 − neobsazenost) minus fond oprav, pojištění, daň z nemovitosti (rostou s inflací), správa a údržba (% z nájmu), minus splátky hypotéky a daň.
+- **DSCR** = čistý provozní příjem / splátky hypotéky. **Cash-on-cash** = cash flow po dani v 1. roce / vlastní hotovost.
+- **IRR / NPV:** −vlastní hotovost na začátku, roční peněžní toky a na konci prodejní cena minus náklady na prodej, zbývající dluh a daň z prodeje.
+- **Vliv páky:** stejný byt koupený celý za hotové.
+- **Srovnání s ETF:** stejná vlastní hotovost jde do ETF a každý průběžný peněžní tok bytu se zrcadlí (doplatky se dokoupí, přebytky prodají), takže obě strategie dávají investorovi do prodeje stejné peníze; pak se porovná konečný majetek. Výnos z `../data/ceny.csv` (SPY × USD/CZK, dividendy reinvestované) minus 0,2 % ročně za srážkovou daň z dividend.
 
-### Czech tax rules used (valid for 2026)
+### Použitá česká daňová pravidla (platná pro rok 2026)
 
-- Rental income, § 9 Income Tax Act (ZDP), 15 % rate (23 % above 1 762 812 CZK of tax base):
-  - **flat-rate expenses** 30 % of rent, capped at 600 000 CZK a year; nothing else deductible;
-  - **actual expenses**: operating costs, mortgage interest, depreciation of the building — depreciation group 5, 30 years, straight-line 1.4 % in year 1 and 3.4 % afterwards; land is not depreciated (`land_share`); purchase fees and renovation enter the depreciable value; items up to 80 000 CZK (furnishing) are expensed at once;
-  - the model picks the cheaper method for the whole horizon; a rental loss is carried forward for 5 years (§ 34) and, conservatively, not offset against other income.
-- **Sale of the flat:** exempt after the 10-year time test (flats acquired from 2021, § 4(1)(b)); otherwise the gain over the depreciated cost is taxed.
-- **ETF:** gains exempt after 3 years (§ 4(1)(w)) or when gross sales in a year are at most 100 000 CZK.
-- The real estate acquisition tax was abolished in 2020; property tax depends on the municipality and is an input.
+- Příjmy z nájmu, § 9 zákona o daních z příjmů (ZDP), sazba 15 % (23 % nad základ daně 1 762 812 Kč):
+  - **paušální výdaje** 30 % z nájmu, nejvýše 600 000 Kč ročně; nic dalšího odečíst nelze;
+  - **skutečné výdaje**: provozní náklady, úroky z hypotéky, odpisy budovy — odpisová skupina 5, 30 let, rovnoměrně 1,4 % v 1. roce a 3,4 % v dalších letech; pozemek se neodpisuje (`land_share`); poplatky při koupi a rekonstrukce se přičítají ke vstupní ceně; položky do 80 000 Kč (vybavení) jdou rovnou do výdajů;
+  - model zvolí levnější způsob pro celý horizont; ztráta z nájmu se převádí 5 let dopředu (§ 34) a pro opatrnost se nezapočítává proti jiným příjmům.
+- **Prodej bytu:** osvobozený po splnění časového testu 10 let (byty nabyté od roku 2021, § 4 odst. 1 písm. b)); jinak se daní zisk nad odepsanou pořizovací cenou.
+- **ETF:** zisk je osvobozený po 3 letech (§ 4 odst. 1 písm. w)) nebo když hrubé příjmy z prodeje za rok nepřesáhnou 100 000 Kč.
+- Daň z nabytí nemovitých věcí byla v roce 2020 zrušena; daň z nemovitých věcí závisí na obci a zadává se jako vstup.
 
-## Limitations
+## Omezení
 
-- Rent and price come from city-wide averages (the rent index mixes old and new flats); a specific flat can differ a lot. Change `byt.yaml`.
-- Growth rates are constant assumptions; the ETF's 14.3 % historical return comes from a strong 2020–2026 period, hence the 7 % variant.
-- No VAT, no social or health insurance (rental income under § 9 carries none), no early-repayment fees at refixing, no rent-free periods except the stress test.
-- The 10-year exemption assumes the sale closes just after the 10th anniversary (the law says "more than 10 years").
-- A calculation, not investment or tax advice.
+- Nájem a cena jsou celoměstské průměry (index nájmů míchá starší byty a novostavby); konkrétní byt se může hodně lišit. Uprav `byt.yaml`.
+- Tempa růstu jsou konstantní předpoklady; historický výnos ETF 14,3 % pochází ze silného období 2020–2026, proto je tu i varianta 7 %.
+- Model nepočítá s DPH, sociálním a zdravotním pojištěním (příjmy z nájmu podle § 9 se jimi nezatěžují), poplatky za předčasné splacení při refixaci ani s měsíci bez nájmu mimo stress test.
+- Osvobození po 10 letech předpokládá, že se prodej uzavře těsně po 10. výročí (zákon říká „přesáhne 10 let“).
+- Jde o výpočet, ne o investiční ani daňové doporučení.
 
-## Sources
+## Zdroje
 
-- [Swiss Life Hypoindex, November 2026 – Měšec.cz](https://www.mesec.cz/aktuality/hypoteky-v-listopadu-zdrazily-na-5-96-rust-trva-osm-mesicu/)
-- [Deloitte Rent Index Q3 2026 – Kurzy.cz](https://zpravy.kurzy.cz/882787-najmy-opet-zdrazuji-nejvice-v-usti-nad-labem-a-brne-praha-se-dostala-na-476-korun-za-metr/)
-- [Trikaya: new flats in Brno, Q2 2026 – Kurzy.cz](https://zpravy.kurzy.cz/868404-trikaya-prodeje-novych-bytu-v-brne-mezirocne-vzrostly-o-40-procent-nabidka-se-za-rok-temer/)
-- [CNB limits for buy-to-let mortgages – ČTK](https://www.ceskenoviny.cz/zpravy/cnb-zprisnila-limity-hypotek-na-investicni-byty-analytici-velke-dopady-necekaji/2753025)
-- [Financial Administration: landlords](https://financnisprava.gov.cz/cs/dane/dane/dan-z-prijmu/fyzicke-osoby/pronajimatel)
-- [BusinessInfo: flat-rate vs actual expenses on rental income](https://www.businessinfo.cz/clanky/zdaneni-prijmu-z-najmu-pausalni-vydaje-nejsou-vzdy-nejvyhodnejsi/)
-- [Crowe: changes to investment exemptions 2026](https://www.crowe.com/cz/cs-cz/news/zmena-v-limitech-pro-osvobozeni-u-investic)
+- [Swiss Life Hypoindex, listopad 2026 – Měšec.cz](https://www.mesec.cz/aktuality/hypoteky-v-listopadu-zdrazily-na-5-96-rust-trva-osm-mesicu/)
+- [Deloitte Rent Index, 3. čtvrtletí 2026 – Kurzy.cz](https://zpravy.kurzy.cz/882787-najmy-opet-zdrazuji-nejvice-v-usti-nad-labem-a-brne-praha-se-dostala-na-476-korun-za-metr/)
+- [Trikaya: nové byty v Brně, 2. čtvrtletí 2026 – Kurzy.cz](https://zpravy.kurzy.cz/868404-trikaya-prodeje-novych-bytu-v-brne-mezirocne-vzrostly-o-40-procent-nabidka-se-za-rok-temer/)
+- [Limity ČNB pro investiční hypotéky – ČTK](https://www.ceskenoviny.cz/zpravy/cnb-zprisnila-limity-hypotek-na-investicni-byty-analytici-velke-dopady-necekaji/2753025)
+- [Finanční správa: pronajímatel](https://financnisprava.gov.cz/cs/dane/dane/dan-z-prijmu/fyzicke-osoby/pronajimatel)
+- [BusinessInfo: paušální vs. skutečné výdaje u nájmu](https://www.businessinfo.cz/clanky/zdaneni-prijmu-z-najmu-pausalni-vydaje-nejsou-vzdy-nejvyhodnejsi/)
+- [Crowe: změny v osvobození investic 2026](https://www.crowe.com/cz/cs-cz/news/zmena-v-limitech-pro-osvobozeni-u-investic)
