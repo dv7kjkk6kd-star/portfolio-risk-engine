@@ -3,7 +3,5 @@ __pycache__/
 *.pyc
 .venv/
 
-# private notes (kept on disk, not published)
-CLAUDE.md
 .DS_Store
 * 2.*
