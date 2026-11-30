@@ -1,4 +1,4 @@
-"""Build the GitHub Pages site (index.html, nemovitosti/index.html, skilly/index.html)
+"""Build the GitHub Pages site (index.html, nemovitosti/index.html)
 from site/*.src.html, the shared CSS/JS (taken from fin-agent) and the models' results.
 
     python site/build.py      # run after portfolio_risk.py / nemovitosti/kalkulacka.py
@@ -18,9 +18,8 @@ import portfolio_risk as pr  # noqa: E402
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">')
 # (source, output, nav label, number); output path decides the link prefix
-PAGES = [("skilly.src.html", "skilly/index.html", "Finanční skilly", "1"),
-         ("risk.src.html", "index.html", "Riziko portfolia", "2"),
-         ("byt.src.html", "nemovitosti/index.html", "Investiční byt", "3")]
+PAGES = [("risk.src.html", "index.html", "Riziko portfolia", "1"),
+         ("byt.src.html", "nemovitosti/index.html", "Investiční byt", "2")]
 
 
 def topbar(cur: str) -> str:
@@ -55,8 +54,7 @@ def risk_data() -> dict:
 def main():
     css, js = (SRC / "common.css").read_text(), (SRC / "common.js").read_text()
     data = {"risk.src.html": risk_data(),
-            "byt.src.html": json.loads((ROOT / "nemovitosti" / "outputs" / "results.json").read_text()),
-            "skilly.src.html": {}}
+            "byt.src.html": json.loads((ROOT / "nemovitosti" / "outputs" / "results.json").read_text())}
     for src, out, _, _ in PAGES:
         h = (SRC / src).read_text()
         h = re.sub(r"<!--@HEAD:(.*?)@-->", lambda m: (
