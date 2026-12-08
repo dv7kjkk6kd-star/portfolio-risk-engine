@@ -36,10 +36,12 @@ https://dv7kjkk6kd-star.github.io/portfolio-risk-engine/)
 
 - `portfolio_risk.py` – celý model. `python portfolio_risk.py` (data z `data/ceny.csv`),
   `--source yahoo` stáhne čerstvá data přes yfinance.
-- Web (GitHub Pages, bez Jekyllu): `python site/build.py` sestaví `index.html`,
-  `nemovitosti/index.html` ze `site/*.src.html` a z obou `results.json`.
-  Styl a robot jsou převzaté z projektu fin-agent (`site/common.css`, `site/common.js`).
-  Po změně modelu nebo kalkulačky web znovu sestav.
+- Web „Milion pod tlakem“ (GitHub Pages, bez Jekyllu), postavený skillem web-z-inspirace:
+  `index.html` (úvod), `riziko/`, `krize/`, `nemovitosti/index.html`, `o-projektu/`, `404.html`.
+  Sdílené `style.css` a `app.js`; data z modelů jsou v `data.js`, který vyrábí
+  `python site/build.py`. Po změně modelu nebo `byt.yaml` spusť modely a pak `site/build.py`.
+  Hračky v `app.js` počítají VaR, stres a byt znovu v JS (přepis Pythonu); samokontrola
+  `console.assert` na stránkách s `data-check` hlídá, že sedí s `results.json`.
 - `test_portfolio_risk.py` – testy proti učebnicovým příkladům (`python -m pytest -q`).
 - `outputs/` – grafy a `results.json`. README je v češtině (uživatel si to přál) a jeho čísla
   odpovídají `results.json`; po změně modelu README aktualizuj podle nových výsledků.
